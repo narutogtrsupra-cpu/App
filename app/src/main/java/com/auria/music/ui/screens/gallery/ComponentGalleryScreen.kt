@@ -52,7 +52,7 @@ import com.auria.music.ui.components.SkeletonTrackRow
 import com.auria.music.ui.components.TrackRow
 import com.auria.music.ui.theme.AccentColor
 import com.auria.music.ui.theme.Spacing
-import com.auria.music.ui.theme.ThemeMode
+import com.auria.music.domain.model.ThemeMode
 
 /**
  * Developer-only screen that shows every Phase 3 component and lets you change the

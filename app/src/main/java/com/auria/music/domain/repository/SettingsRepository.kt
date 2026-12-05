@@ -1,0 +1,18 @@
+package com.auria.music.domain.repository
+
+import com.auria.music.domain.model.AccountMode
+import com.auria.music.domain.model.ThemeMode
+import com.auria.music.domain.model.UserPreferences
+import kotlinx.coroutines.flow.Flow
+
+interface SettingsRepository {
+    /** Emits the current preferences and every later change. Never throws for I/O errors. */
+    val preferences: Flow<UserPreferences>
+
+    suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setAmoled(enabled: Boolean)
+    suspend fun setAccent(name: String)
+
+    /** Marks onboarding as done and records how the user chose to continue. */
+    suspend fun completeOnboarding(accountMode: AccountMode)
+}

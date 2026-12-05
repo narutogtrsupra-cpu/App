@@ -29,5 +29,10 @@ enum class AccentColor(val label: String, val primary: Color, val secondary: Col
     Rose("Rose", Color(0xFFF43F5E), Color(0xFFFB923C)),
     Sunset("Sunset", Color(0xFFF59E0B), Color(0xFFF43F5E)),
     Emerald("Emerald", Color(0xFF10B981), Color(0xFF22D3EE)),
-    Orchid("Orchid", Color(0xFFD946EF), Color(0xFF8B5CF6)),
+    Orchid("Orchid", Color(0xFFD946EF), Color(0xFF8B5CF6));
+
+    companion object {
+        /** Maps a stored preset name back to an accent; unknown names fall back to Violet. */
+        fun fromName(name: String): AccentColor = entries.firstOrNull { it.name == name } ?: Violet
+    }
 }

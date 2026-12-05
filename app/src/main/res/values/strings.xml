@@ -8,4 +8,30 @@
     <!-- Shared states -->
     <string name="error_title">Something went wrong</string>
     <string name="action_retry">Try again</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Music, beautifully played</string>
+
+    <!-- Theme names -->
+    <string name="theme_system">System</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_amoled">AMOLED black</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_welcome_title">Music, beautifully played</string>
+    <string name="onboarding_welcome_message">A fast, minimal player designed for your screen, with a true-black look that is easy on the eyes and the battery.</string>
+    <string name="onboarding_search_title">Find anything</string>
+    <string name="onboarding_search_message">Search songs, artists, albums and playlists from supported music sources in one place.</string>
+    <string name="onboarding_library_title">Your library, your way</string>
+    <string name="onboarding_library_message">Save favorites, build playlists and play audio files you own, including offline.</string>
+    <string name="onboarding_theme_title">Make it yours</string>
+    <string name="onboarding_theme_message">Pick a look. You can change it any time in Settings.</string>
+    <string name="onboarding_account_title">Ready when you are</string>
+    <string name="onboarding_account_message">Use Auria as a guest and explore everything that does not need an account.</string>
+    <string name="onboarding_continue_guest">Continue as guest</string>
+    <string name="onboarding_google">Sign in with Google</string>
+    <string name="onboarding_google_unavailable">Google sign-in is coming soon.</string>
 </resources>

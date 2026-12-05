@@ -21,8 +21,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-
-enum class ThemeMode { System, Dark, Light }
+import com.auria.music.domain.model.ThemeMode
 
 /**
  * Brand values that Material's ColorScheme has no slot for.

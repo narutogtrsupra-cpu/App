@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auria logo: open ring + play triangle, accent gradient. 108dp canvas with the artwork
+     inside the 66dp adaptive-icon safe zone. Used as the launcher foreground and splash icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M35.62,69.43 A24,24 0 1,1 66,74.78"
+        android:strokeLineCap="round"
+        android:strokeWidth="5">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="78"
+                android:endY="78"
+                android:startX="30"
+                android:startY="30"
+                android:type="linear">
+                <item
+                    android:color="#FF8B5CF6"
+                    android:offset="0" />
+                <item
+                    android:color="#FF22D3EE"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <path android:pathData="M47.7,43.5 L47.7,64.5 L63.98,54 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="64"
+                android:endY="64"
+                android:startX="47"
+                android:startY="43"
+                android:type="linear">
+                <item
+                    android:color="#FF8B5CF6"
+                    android:offset="0" />
+                <item
+                    android:color="#FF22D3EE"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
