@@ -1,0 +1,40 @@
+package com.auria.music.data.remote.jamendo
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** Every Jamendo response is { headers, results }. A non-zero headers.code means an error. */
+@Serializable
+data class JamendoResponse<T>(
+    val headers: JamendoHeaders = JamendoHeaders(),
+    val results: List<T> = emptyList(),
+)
+
+@Serializable
+data class JamendoHeaders(
+    val status: String = "",
+    val code: Int = 0,
+    @SerialName("error_message") val errorMessage: String = "",
+)
+
+@Serializable
+data class JamendoTrackDto(
+    val id: String = "",
+    val name: String = "",
+    /** Length in seconds. */
+    val duration: Int = 0,
+    @SerialName("artist_id") val artistId: String = "",
+    @SerialName("artist_name") val artistName: String = "",
+    @SerialName("album_name") val albumName: String = "",
+    val image: String = "",
+    val audio: String = "",
+    val shareurl: String = "",
+)
+
+@Serializable
+data class JamendoArtistDto(
+    val id: String = "",
+    val name: String = "",
+    val image: String = "",
+    val shareurl: String = "",
+)

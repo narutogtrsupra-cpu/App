@@ -11,7 +11,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.auria.music.ui.AppViewModel
-import com.auria.music.ui.screens.gallery.ComponentGalleryRoute
 import com.auria.music.ui.screens.onboarding.OnboardingScreen
 import com.auria.music.ui.screens.splash.SplashScreen
 
@@ -60,8 +59,7 @@ fun AuriaNavHost(
             )
         }
         composable(Routes.Main) {
-            // Temporary: Phase 5 replaces this with the bottom-navigation shell and Home screen.
-            ComponentGalleryRoute()
+            MainScreen()
         }
     }
 }
