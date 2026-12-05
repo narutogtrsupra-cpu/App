@@ -1,0 +1,13 @@
+# Copy this file to local.properties (which is git-ignored) and fill in your values.
+# Android Studio normally creates local.properties itself with sdk.dir; just ADD these lines.
+#
+# sdk.dir=/path/to/Android/sdk
+
+# YouTube Data API v3 key (Google Cloud Console > APIs & Services > Credentials)
+YOUTUBE_API_KEY=
+
+# Web OAuth client ID used for Google sign-in (Credential Manager). Needed from Phase 9.
+GOOGLE_WEB_CLIENT_ID=
+
+# Jamendo client ID (https://devportal.jamendo.com). Needed from Phase 8.
+JAMENDO_CLIENT_ID=

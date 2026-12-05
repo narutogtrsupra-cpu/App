@@ -1,0 +1,22 @@
+# Gradle / build output
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Secrets and signing: NEVER commit these
+local.properties
+keystore.properties
+*.jks
+*.keystore
+google-services.json
+
+# OS
+.DS_Store
