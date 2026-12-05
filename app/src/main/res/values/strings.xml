@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Auria</string>
+
+    <!-- Accessibility -->
+    <string name="cd_more_options">More options</string>
+
+    <!-- Shared states -->
+    <string name="error_title">Something went wrong</string>
+    <string name="action_retry">Try again</string>
 </resources>

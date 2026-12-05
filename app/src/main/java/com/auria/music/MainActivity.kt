@@ -4,22 +4,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.auria.music.ui.screens.gallery.ComponentGalleryScreen
+import com.auria.music.ui.theme.AccentColor
+import com.auria.music.ui.theme.AuriaTheme
+import com.auria.music.ui.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * Phase 2 smoke-test entry point. It only proves that Gradle, Compose, Material 3
- * and Hilt are wired correctly. Phase 3 replaces this with the real theme and
- * Phase 5 with the navigation host.
+ * Phase 3 entry point: shows the component gallery with live theme controls.
+ * Phase 4 adds the splash screen and onboarding; Phase 5 replaces this with the
+ * navigation host, and Phase 13 reads the theme values from DataStore.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -27,25 +25,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(background = Color.Black)) {
-                SmokeScreen()
+            var themeMode by rememberSaveable { mutableStateOf(ThemeMode.Dark) }
+            var amoled by rememberSaveable { mutableStateOf(true) }
+            var accent by rememberSaveable { mutableStateOf(AccentColor.Violet) }
+
+            AuriaTheme(themeMode = themeMode, amoled = amoled, accent = accent) {
+                ComponentGalleryScreen(
+                    themeMode = themeMode,
+                    onThemeModeChange = { themeMode = it },
+                    amoled = amoled,
+                    onAmoledChange = { amoled = it },
+                    accent = accent,
+                    onAccentChange = { accent = it },
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun SmokeScreen() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "Auria",
-            style = MaterialTheme.typography.displayMedium,
-            color = Color.White,
-        )
     }
 }

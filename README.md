@@ -2,7 +2,7 @@
 
 A premium Android music app built with Kotlin, Jetpack Compose, Media3, Room, DataStore and Hilt.
 
-Status: **Phase 2 of 16 (project setup)**. See the phase plan in the project discussion.
+Status: **Phase 3 of 16 (theme and reusable components)**. See the phase plan in the project discussion.
 
 ## Requirements
 
