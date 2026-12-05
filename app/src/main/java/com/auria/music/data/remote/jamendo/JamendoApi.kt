@@ -5,10 +5,10 @@ import retrofit2.http.Query
 
 /**
  * Jamendo API v3.0. client_id and format=json are added to every request by
- * ClientIdInterceptor (see NetworkModule). Null query parameters are omitted.
+ * JamendoParamsInterceptor (see NetworkModule). Null query parameters are omitted.
  *
- * Valid `order` values include popularity_week, popularity_month, releasedate and
- * name; append _desc or _asc. Popularity orders are always descending.
+ * Valid `order` values include relevance, popularity_week, popularity_month,
+ * popularity_total, releasedate, name; append _desc or _asc. Popularity orders are always descending.
  */
 interface JamendoApi {
 
@@ -20,6 +20,7 @@ interface JamendoApi {
         @Query("audioformat") audioFormat: String = "mp32",
         @Query("featured") featured: String? = null,
         @Query("search") search: String? = null,
+        @Query("tags") tags: String? = null,
     ): JamendoResponse<JamendoTrackDto>
 
     @GET("artists/")
@@ -29,4 +30,19 @@ interface JamendoApi {
         @Query("hasimage") hasImage: String? = null,
         @Query("namesearch") nameSearch: String? = null,
     ): JamendoResponse<JamendoArtistDto>
+
+    @GET("albums/")
+    suspend fun albums(
+        @Query("limit") limit: Int,
+        @Query("order") order: String,
+        @Query("imagesize") imageSize: Int = 300,
+        @Query("namesearch") nameSearch: String? = null,
+    ): JamendoResponse<JamendoAlbumDto>
+
+    @GET("playlists/")
+    suspend fun playlists(
+        @Query("limit") limit: Int,
+        @Query("order") order: String,
+        @Query("namesearch") nameSearch: String? = null,
+    ): JamendoResponse<JamendoPlaylistDto>
 }

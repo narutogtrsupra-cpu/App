@@ -61,11 +61,35 @@
     <string name="msg_playback_soon">Playback is added in a later build</string>
     <string name="msg_artist_soon">Artist pages are added in a later build</string>
 
+    <!-- Search -->
+    <string name="search_hint">Songs, artists, albums, playlists</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_clear_all">Clear all</string>
+    <string name="search_trending">Trending now</string>
+    <string name="search_idle_title">Search for music</string>
+    <string name="search_idle_message">Find songs, artists, albums and playlists.</string>
+    <string name="search_empty_title">No results for \"%1$s\"</string>
+    <string name="search_empty_message">Check the spelling or try a different search.</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="cd_clear_query">Clear search</string>
+    <string name="cd_remove_history">Remove from history</string>
+    <string name="cd_open_provider">Open on Jamendo</string>
+    <string name="cd_back">Back</string>
+    <string name="msg_open_failed">Could not open the link</string>
+    <string name="msg_details_soon">Album and playlist pages are added in a later build</string>
+
+    <!-- Explore -->
+    <string name="explore_title">Explore</string>
+    <string name="explore_genres">Browse by genre</string>
+    <string name="explore_top_charts">Top charts this month</string>
+    <string name="genre_empty_title">Nothing here yet</string>
+    <string name="genre_empty_message">No tracks were found for this genre.</string>
+
     <!-- Tabs not built yet -->
-    <string name="soon_search_title">Search is on its way</string>
-    <string name="soon_search_message">Search songs, artists, albums and playlists. Arriving in the next build.</string>
-    <string name="soon_explore_title">Explore is on its way</string>
-    <string name="soon_explore_message">Browse genres, moods and charts. Arriving in the next build.</string>
+    <!-- (Search and Explore are built; Library arrives in a later build.) -->
     <string name="soon_library_title">Your library will live here</string>
     <string name="soon_library_message">Liked songs, playlists and downloads are added in a later build.</string>
 </resources>

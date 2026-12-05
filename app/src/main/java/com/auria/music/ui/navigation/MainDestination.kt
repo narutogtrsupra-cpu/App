@@ -15,6 +15,13 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.auria.music.R
 
+/** Routes inside the main shell that are not bottom-navigation tabs. */
+object MainRoutes {
+    const val GenreArg = "tag"
+    const val Genre = "genre/{$GenreArg}"
+    fun genre(tag: String) = "genre/$tag"
+}
+
 /** The five bottom-navigation tabs, in display order. */
 enum class MainDestination(
     val route: String,

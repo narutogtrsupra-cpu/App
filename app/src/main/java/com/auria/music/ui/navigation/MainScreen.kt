@@ -23,18 +23,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.auria.music.R
 import com.auria.music.ui.components.MiniPlayerSlot
+import com.auria.music.ui.screens.explore.ExploreScreen
+import com.auria.music.ui.screens.explore.GenreScreen
 import com.auria.music.ui.screens.gallery.ComponentGalleryRoute
 import com.auria.music.ui.screens.home.HomeScreen
 import com.auria.music.ui.screens.placeholder.ComingSoonScreen
+import com.auria.music.ui.screens.search.SearchScreen
 import kotlinx.coroutines.launch
 
 /**
@@ -50,12 +56,23 @@ fun MainScreen() {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    val uriHandler = LocalUriHandler.current
     val playbackSoon = stringResource(R.string.msg_playback_soon)
     val artistSoon = stringResource(R.string.msg_artist_soon)
+    val detailsSoon = stringResource(R.string.msg_details_soon)
+    val openFailed = stringResource(R.string.msg_open_failed)
     fun showMessage(message: String) {
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(message)
+        }
+    }
+    // Opens a provider page in the browser; a device with no browser must not crash the app.
+    fun openUrl(url: String) {
+        try {
+            uriHandler.openUri(url)
+        } catch (e: Exception) {
+            showMessage(openFailed)
         }
     }
 
@@ -87,17 +104,29 @@ fun MainScreen() {
                 )
             }
             composable(MainDestination.Search.route) {
-                ComingSoonScreen(
-                    icon = MainDestination.Search.selectedIcon,
-                    title = stringResource(R.string.soon_search_title),
-                    message = stringResource(R.string.soon_search_message),
+                SearchScreen(
+                    onTrackClick = { showMessage(playbackSoon) },
+                    onArtistClick = { showMessage(artistSoon) },
+                    onAlbumClick = { showMessage(detailsSoon) },
+                    onPlaylistClick = { showMessage(detailsSoon) },
+                    onOpenUrl = ::openUrl,
                 )
             }
             composable(MainDestination.Explore.route) {
-                ComingSoonScreen(
-                    icon = MainDestination.Explore.selectedIcon,
-                    title = stringResource(R.string.soon_explore_title),
-                    message = stringResource(R.string.soon_explore_message),
+                ExploreScreen(
+                    onGenreClick = { genre -> navController.navigate(MainRoutes.genre(genre.tag)) },
+                    onTrackClick = { showMessage(playbackSoon) },
+                    onOpenUrl = ::openUrl,
+                )
+            }
+            composable(
+                route = MainRoutes.Genre,
+                arguments = listOf(navArgument(MainRoutes.GenreArg) { type = NavType.StringType }),
+            ) {
+                GenreScreen(
+                    onBack = { navController.popBackStack() },
+                    onTrackClick = { showMessage(playbackSoon) },
+                    onOpenUrl = ::openUrl,
                 )
             }
             composable(MainDestination.Library.route) {
@@ -123,7 +152,10 @@ private fun AuriaBottomBar(navController: NavHostController) {
 
     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         MainDestination.entries.forEach { destination ->
-            val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
+            val currentRoute = currentDestination?.route
+            // The genre page belongs to the Explore tab, so Explore stays highlighted there.
+            val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true ||
+                (destination == MainDestination.Explore && currentRoute == MainRoutes.Genre)
             val iconScale by animateFloatAsState(
                 targetValue = if (selected) 1.12f else 1f,
                 label = "navIconScale",
@@ -131,8 +163,12 @@ private fun AuriaBottomBar(navController: NavHostController) {
             NavigationBarItem(
                 selected = selected,
                 onClick = {
-                    if (!selected) {
-                        navController.navigate(destination.route) {
+                    when {
+                        // Already on this tab's root screen: nothing to do.
+                        currentRoute == destination.route -> Unit
+                        // On a sub-screen of this tab (a genre page): go back to the tab's root.
+                        selected -> navController.popBackStack(destination.route, inclusive = false)
+                        else -> navController.navigate(destination.route) {
                             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                             launchSingleTop = true
                             restoreState = true

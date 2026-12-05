@@ -32,6 +32,23 @@ data class JamendoTrackDto(
 )
 
 @Serializable
+data class JamendoAlbumDto(
+    val id: String = "",
+    val name: String = "",
+    @SerialName("artist_name") val artistName: String = "",
+    val image: String = "",
+    val shareurl: String = "",
+)
+
+@Serializable
+data class JamendoPlaylistDto(
+    val id: String = "",
+    val name: String = "",
+    @SerialName("user_name") val userName: String = "",
+    val shareurl: String = "",
+)
+
+@Serializable
 data class JamendoArtistDto(
     val id: String = "",
     val name: String = "",
