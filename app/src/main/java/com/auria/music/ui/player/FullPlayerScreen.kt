@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -185,6 +186,7 @@ fun FullPlayerScreen(
 
         Controls(
             isPlaying = state.isPlaying,
+            isBuffering = state.isBuffering,
             shuffle = state.shuffleEnabled,
             repeat = state.repeatMode,
             onShuffle = viewModel::toggleShuffle,
@@ -382,6 +384,7 @@ private fun SeekBar(
 @Composable
 private fun Controls(
     isPlaying: Boolean,
+    isBuffering: Boolean,
     shuffle: Boolean,
     repeat: RepeatMode,
     onShuffle: () -> Unit,
@@ -422,13 +425,21 @@ private fun Controls(
                 .background(MaterialTheme.auria.buttonGradient),
             contentAlignment = Alignment.Center,
         ) {
-            Crossfade(targetState = isPlaying, animationSpec = tween(180), label = "playPause") { playing ->
-                Icon(
-                    imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = stringResource(if (playing) R.string.cd_pause else R.string.cd_play),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(40.dp),
+            if (isBuffering) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(32.dp),
                 )
+            } else {
+                Crossfade(targetState = isPlaying, animationSpec = tween(180), label = "playPause") { playing ->
+                    Icon(
+                        imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = stringResource(if (playing) R.string.cd_pause else R.string.cd_play),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
             }
         }
         IconButton(onClick = onNext, modifier = Modifier.size(56.dp)) {

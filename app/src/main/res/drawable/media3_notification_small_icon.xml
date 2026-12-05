@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Overrides Media3's default notification small icon (same resource name). Single color, as
+     Android requires for status-bar icons. Ring + play triangle, same shape as the app logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M5.62,39.43 A24,24 0 1,1 36,44.78"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.7,13.5 L17.7,34.5 L33.98,24 Z" />
+</vector>

@@ -1,13 +1,14 @@
 package com.auria.music.domain.playback
 
+import com.auria.music.domain.model.PlaybackError
 import com.auria.music.domain.model.PlaybackState
 import com.auria.music.domain.model.Track
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The single entry point the UI uses to control playback. Phase 7 ships a simulated
- * implementation (no audio) so the player UI can be built and tested; Phase 8 replaces it
- * with a Media3-backed implementation by changing one binding in PlayerModule.
+ * The single entry point the UI uses to control playback. The implementation
+ * (Media3PlayerController) talks to the background PlaybackService, which owns the real player.
  *
  * All functions must be called on the main thread.
  */
@@ -16,6 +17,9 @@ interface PlayerController {
 
     /** Current playback position in milliseconds. Updated several times per second while playing. */
     val positionMs: StateFlow<Long>
+
+    /** One-off playback failures (network, unsupported format) for the UI to report. */
+    val errors: SharedFlow<PlaybackError>
 
     /** Replaces the queue with [tracks] and starts playing the one at [startIndex]. */
     fun playQueue(tracks: List<Track>, startIndex: Int = 0)

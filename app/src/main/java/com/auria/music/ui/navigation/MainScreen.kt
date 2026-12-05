@@ -1,6 +1,11 @@
 package com.auria.music.ui.navigation
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,6 +29,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,9 +38,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -45,6 +54,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.auria.music.R
+import com.auria.music.domain.model.PlaybackError
 import com.auria.music.ui.player.FullPlayerScreen
 import com.auria.music.ui.player.MiniPlayerSlot
 import com.auria.music.ui.player.PlayerViewModel
@@ -54,6 +64,8 @@ import com.auria.music.ui.screens.gallery.ComponentGalleryRoute
 import com.auria.music.ui.screens.home.HomeScreen
 import com.auria.music.ui.screens.placeholder.ComingSoonScreen
 import com.auria.music.ui.screens.search.SearchScreen
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -94,6 +106,44 @@ fun MainScreen(
     }
 
     BackHandler(enabled = playerExpanded) { playerExpanded = false }
+
+    // Playback failures (offline, unsupported format) are reported, never fatal.
+    val playbackNetworkError = stringResource(R.string.error_playback_network)
+    val playbackFormatError = stringResource(R.string.error_playback_format)
+    val playbackUnknownError = stringResource(R.string.error_playback_unknown)
+    LaunchedEffect(playerViewModel) {
+        playerViewModel.errors.collect { error ->
+            showMessage(
+                when (error) {
+                    PlaybackError.Network -> playbackNetworkError
+                    PlaybackError.UnsupportedFormat -> playbackFormatError
+                    PlaybackError.Unknown -> playbackUnknownError
+                },
+            )
+        }
+    }
+
+    // Android 13+: ask once, the first time music starts, for permission to show the playback
+    // notification. Playback itself works either way. Only "is anything loaded" is observed,
+    // so the shell does not recompose on every play/pause.
+    val context = LocalContext.current
+    var askedNotificationPermission by rememberSaveable { mutableStateOf(false) }
+    val notificationLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val hasTrack by remember(playerViewModel) {
+        playerViewModel.state.map { it.currentTrack != null }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
+    LaunchedEffect(hasTrack) {
+        if (hasTrack &&
+            !askedNotificationPermission &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            askedNotificationPermission = true
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(

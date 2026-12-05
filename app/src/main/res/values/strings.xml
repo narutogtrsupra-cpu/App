@@ -80,6 +80,9 @@
     <string name="sleep_minutes">%1$d minutes</string>
     <string name="sleep_remaining">Music stops in %1$s</string>
     <string name="sleep_cancel">Turn off timer</string>
+    <string name="error_playback_network">Could not stream this track. Check your connection and try again.</string>
+    <string name="error_playback_format">This audio format is not supported on your device.</string>
+    <string name="error_playback_unknown">Playback failed. Try another track.</string>
 
     <!-- Temporary messages until the feature phase lands -->
     <string name="msg_artist_soon">Artist pages are added in a later build</string>
