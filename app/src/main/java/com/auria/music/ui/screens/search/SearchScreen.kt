@@ -71,7 +71,7 @@ import com.auria.music.ui.theme.Spacing
 
 @Composable
 fun SearchScreen(
-    onTrackClick: (Track) -> Unit,
+    onPlayTracks: (List<Track>, Int) -> Unit,
     onArtistClick: (Artist) -> Unit,
     onAlbumClick: (Album) -> Unit,
     onPlaylistClick: (OnlinePlaylist) -> Unit,
@@ -132,7 +132,7 @@ fun SearchScreen(
                     state = state,
                     onTabSelected = viewModel::selectTab,
                     onRetry = { viewModel.submit() },
-                    onTrackClick = onTrackClick,
+                    onPlayTracks = onPlayTracks,
                     onArtistClick = onArtistClick,
                     onAlbumClick = onAlbumClick,
                     onPlaylistClick = onPlaylistClick,
@@ -324,7 +324,7 @@ private fun ResultsContent(
     state: SearchUiState,
     onTabSelected: (SearchTab) -> Unit,
     onRetry: () -> Unit,
-    onTrackClick: (Track) -> Unit,
+    onPlayTracks: (List<Track>, Int) -> Unit,
     onArtistClick: (Artist) -> Unit,
     onAlbumClick: (Album) -> Unit,
     onPlaylistClick: (OnlinePlaylist) -> Unit,
@@ -353,6 +353,7 @@ private fun ResultsContent(
             return@Column
         }
 
+        val songs = (results.tracks as? Outcome.Success)?.value.orEmpty()
         when (state.tab) {
             SearchTab.Songs -> ResultList(
                 outcome = results.tracks,
@@ -364,7 +365,7 @@ private fun ResultsContent(
                     title = track.title,
                     artist = track.artist,
                     artworkUrl = track.artworkUrl,
-                    onClick = { onTrackClick(track) },
+                    onClick = { onPlayTracks(songs, songs.indexOf(track)) },
                     trailing = { OpenProviderButton(track.webUrl, onOpenUrl) },
                 )
             }

@@ -57,8 +57,31 @@
     <string name="home_new_releases">New releases</string>
     <string name="home_provider_credit">Free music provided by Jamendo and its artists</string>
 
+    <!-- Player -->
+    <string name="player_now_playing">Now playing</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_next">Next track</string>
+    <string name="cd_previous">Previous track</string>
+    <string name="cd_shuffle_on">Shuffle on</string>
+    <string name="cd_shuffle_off">Shuffle off</string>
+    <string name="cd_repeat_off">Repeat off</string>
+    <string name="cd_repeat_all">Repeat all</string>
+    <string name="cd_repeat_one">Repeat one</string>
+    <string name="cd_collapse_player">Close player</string>
+    <string name="cd_expand_player">Open player</string>
+    <string name="cd_queue">Queue</string>
+    <string name="cd_playback_speed">Playback speed</string>
+    <string name="cd_sleep_timer">Sleep timer</string>
+    <string name="cd_remove_from_queue">Remove from queue</string>
+    <string name="queue_title">Up next</string>
+    <string name="speed_title">Playback speed</string>
+    <string name="sleep_title">Sleep timer</string>
+    <string name="sleep_minutes">%1$d minutes</string>
+    <string name="sleep_remaining">Music stops in %1$s</string>
+    <string name="sleep_cancel">Turn off timer</string>
+
     <!-- Temporary messages until the feature phase lands -->
-    <string name="msg_playback_soon">Playback is added in a later build</string>
     <string name="msg_artist_soon">Artist pages are added in a later build</string>
 
     <!-- Search -->

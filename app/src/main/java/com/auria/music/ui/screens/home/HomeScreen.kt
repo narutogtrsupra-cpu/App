@@ -45,7 +45,7 @@ private val CarouselSpacing = Arrangement.spacedBy(Spacing.md)
 
 @Composable
 fun HomeScreen(
-    onTrackClick: (Track) -> Unit,
+    onPlayTracks: (List<Track>, Int) -> Unit,
     onArtistClick: (Artist) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -54,7 +54,7 @@ fun HomeScreen(
     HomeContent(
         state = state,
         onRetry = viewModel::load,
-        onTrackClick = onTrackClick,
+        onPlayTracks = onPlayTracks,
         onArtistClick = onArtistClick,
         modifier = modifier,
     )
@@ -64,7 +64,7 @@ fun HomeScreen(
 private fun HomeContent(
     state: HomeUiState,
     onRetry: () -> Unit,
-    onTrackClick: (Track) -> Unit,
+    onPlayTracks: (List<Track>, Int) -> Unit,
     onArtistClick: (Artist) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,7 +101,7 @@ private fun HomeContent(
                     TrackCarousel(
                         title = stringResource(R.string.home_trending),
                         tracks = state.trending,
-                        onTrackClick = onTrackClick,
+                        onTrackClick = { track -> onPlayTracks(state.trending, state.trending.indexOf(track)) },
                     )
                 }
             }
@@ -126,7 +126,7 @@ private fun HomeContent(
                         title = track.title,
                         artist = track.artist,
                         artworkUrl = track.artworkUrl,
-                        onClick = { onTrackClick(track) },
+                        onClick = { onPlayTracks(state.recommended, state.recommended.indexOf(track)) },
                     )
                 }
             }
@@ -135,7 +135,7 @@ private fun HomeContent(
                     TrackCarousel(
                         title = stringResource(R.string.home_new_releases),
                         tracks = state.newReleases,
-                        onTrackClick = onTrackClick,
+                        onTrackClick = { track -> onPlayTracks(state.newReleases, state.newReleases.indexOf(track)) },
                     )
                 }
             }

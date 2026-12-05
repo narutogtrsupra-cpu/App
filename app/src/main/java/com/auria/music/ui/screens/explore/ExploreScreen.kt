@@ -40,7 +40,7 @@ import com.auria.music.ui.theme.Spacing
 @Composable
 fun ExploreScreen(
     onGenreClick: (Genre) -> Unit,
-    onTrackClick: (Track) -> Unit,
+    onPlayTracks: (List<Track>, Int) -> Unit,
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ExploreViewModel = hiltViewModel(),
@@ -103,7 +103,7 @@ fun ExploreScreen(
                     title = track.title,
                     artist = track.artist,
                     artworkUrl = track.artworkUrl,
-                    onClick = { onTrackClick(track) },
+                    onClick = { onPlayTracks(charts.tracks, charts.tracks.indexOf(track)) },
                     trailing = { OpenProviderButton(track.webUrl, onOpenUrl) },
                 )
             }

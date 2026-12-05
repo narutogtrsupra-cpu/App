@@ -1,11 +1,18 @@
 package com.auria.music.ui.navigation
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,23 +25,29 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
-import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.auria.music.R
-import com.auria.music.ui.components.MiniPlayerSlot
+import com.auria.music.ui.player.FullPlayerScreen
+import com.auria.music.ui.player.MiniPlayerSlot
+import com.auria.music.ui.player.PlayerViewModel
 import com.auria.music.ui.screens.explore.ExploreScreen
 import com.auria.music.ui.screens.explore.GenreScreen
 import com.auria.music.ui.screens.gallery.ComponentGalleryRoute
@@ -45,22 +58,26 @@ import kotlinx.coroutines.launch
 
 /**
  * The app shell after onboarding: five tabs with a persistent bottom area
- * (mini-player slot above the navigation bar).
+ * (mini-player above the navigation bar) and the full-screen player, which slides
+ * over everything when the mini-player is tapped.
  *
- * Tab state is saved and restored when switching tabs. Pressing Back on any tab
- * returns to Home first, then leaves the app.
+ * Tab state is saved and restored when switching tabs. Back closes the full player first;
+ * then on any tab it returns to Home, then leaves the app.
  */
 @Composable
-fun MainScreen() {
+fun MainScreen(
+    playerViewModel: PlayerViewModel = hiltViewModel(),
+) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var playerExpanded by rememberSaveable { mutableStateOf(false) }
 
     val uriHandler = LocalUriHandler.current
-    val playbackSoon = stringResource(R.string.msg_playback_soon)
     val artistSoon = stringResource(R.string.msg_artist_soon)
     val detailsSoon = stringResource(R.string.msg_details_soon)
     val openFailed = stringResource(R.string.msg_open_failed)
+
     fun showMessage(message: String) {
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
@@ -76,71 +93,93 @@ fun MainScreen() {
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        // Screens handle the status bar themselves; the bottom bar handles the navigation bar.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            Column {
-                MiniPlayerSlot()
-                AuriaBottomBar(navController)
-            }
-        },
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = MainDestination.Home.route,
-            modifier = Modifier.padding(innerPadding),
-            enterTransition = { fadeIn(tween(durationMillis = 220, delayMillis = 60)) },
-            exitTransition = { fadeOut(tween(durationMillis = 90)) },
-            popEnterTransition = { fadeIn(tween(durationMillis = 220, delayMillis = 60)) },
-            popExitTransition = { fadeOut(tween(durationMillis = 90)) },
-        ) {
-            composable(MainDestination.Home.route) {
-                HomeScreen(
-                    onTrackClick = { showMessage(playbackSoon) },
-                    onArtistClick = { showMessage(artistSoon) },
-                )
-            }
-            composable(MainDestination.Search.route) {
-                SearchScreen(
-                    onTrackClick = { showMessage(playbackSoon) },
-                    onArtistClick = { showMessage(artistSoon) },
-                    onAlbumClick = { showMessage(detailsSoon) },
-                    onPlaylistClick = { showMessage(detailsSoon) },
-                    onOpenUrl = ::openUrl,
-                )
-            }
-            composable(MainDestination.Explore.route) {
-                ExploreScreen(
-                    onGenreClick = { genre -> navController.navigate(MainRoutes.genre(genre.tag)) },
-                    onTrackClick = { showMessage(playbackSoon) },
-                    onOpenUrl = ::openUrl,
-                )
-            }
-            composable(
-                route = MainRoutes.Genre,
-                arguments = listOf(navArgument(MainRoutes.GenreArg) { type = NavType.StringType }),
+    BackHandler(enabled = playerExpanded) { playerExpanded = false }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            // Screens handle the status bar themselves; the bottom bar handles the navigation bar.
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            bottomBar = {
+                Column {
+                    MiniPlayerSlot(
+                        viewModel = playerViewModel,
+                        onExpand = { playerExpanded = true },
+                    )
+                    AuriaBottomBar(navController)
+                }
+            },
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = MainDestination.Home.route,
+                modifier = Modifier.padding(innerPadding),
+                enterTransition = { fadeIn(tween(durationMillis = 220, delayMillis = 60)) },
+                exitTransition = { fadeOut(tween(durationMillis = 90)) },
+                popEnterTransition = { fadeIn(tween(durationMillis = 220, delayMillis = 60)) },
+                popExitTransition = { fadeOut(tween(durationMillis = 90)) },
             ) {
-                GenreScreen(
-                    onBack = { navController.popBackStack() },
-                    onTrackClick = { showMessage(playbackSoon) },
-                    onOpenUrl = ::openUrl,
-                )
+                composable(MainDestination.Home.route) {
+                    HomeScreen(
+                        onPlayTracks = playerViewModel::playTracks,
+                        onArtistClick = { showMessage(artistSoon) },
+                    )
+                }
+                composable(MainDestination.Search.route) {
+                    SearchScreen(
+                        onPlayTracks = playerViewModel::playTracks,
+                        onArtistClick = { showMessage(artistSoon) },
+                        onAlbumClick = { showMessage(detailsSoon) },
+                        onPlaylistClick = { showMessage(detailsSoon) },
+                        onOpenUrl = ::openUrl,
+                    )
+                }
+                composable(MainDestination.Explore.route) {
+                    ExploreScreen(
+                        onGenreClick = { genre -> navController.navigate(MainRoutes.genre(genre.tag)) },
+                        onPlayTracks = playerViewModel::playTracks,
+                        onOpenUrl = ::openUrl,
+                    )
+                }
+                composable(
+                    route = MainRoutes.Genre,
+                    arguments = listOf(navArgument(MainRoutes.GenreArg) { type = NavType.StringType }),
+                ) {
+                    GenreScreen(
+                        onBack = { navController.popBackStack() },
+                        onPlayTracks = playerViewModel::playTracks,
+                        onOpenUrl = ::openUrl,
+                    )
+                }
+                composable(MainDestination.Library.route) {
+                    ComingSoonScreen(
+                        icon = MainDestination.Library.selectedIcon,
+                        title = stringResource(R.string.soon_library_title),
+                        message = stringResource(R.string.soon_library_message),
+                    )
+                }
+                composable(MainDestination.Settings.route) {
+                    // Temporary: the Settings screen is built in Phase 13. Until then this tab
+                    // hosts the component gallery, which already has working theme controls.
+                    ComponentGalleryRoute()
+                }
             }
-            composable(MainDestination.Library.route) {
-                ComingSoonScreen(
-                    icon = MainDestination.Library.selectedIcon,
-                    title = stringResource(R.string.soon_library_title),
-                    message = stringResource(R.string.soon_library_message),
-                )
-            }
-            composable(MainDestination.Settings.route) {
-                // Temporary: the Settings screen is built in Phase 13. Until then this tab
-                // hosts the component gallery, which already has working theme controls.
-                ComponentGalleryRoute()
-            }
+        }
+
+        // Full-screen player: slides up over the whole app, including the bottom bar.
+        AnimatedVisibility(
+            visible = playerExpanded,
+            enter = slideInVertically(tween(durationMillis = 320, easing = FastOutSlowInEasing)) { it } +
+                fadeIn(tween(durationMillis = 200)),
+            exit = slideOutVertically(tween(durationMillis = 260, easing = FastOutSlowInEasing)) { it } +
+                fadeOut(tween(durationMillis = 200)),
+        ) {
+            FullPlayerScreen(
+                viewModel = playerViewModel,
+                onCollapse = { playerExpanded = false },
+                onOpenUrl = ::openUrl,
+            )
         }
     }
 }
@@ -149,10 +188,10 @@ fun MainScreen() {
 private fun AuriaBottomBar(navController: NavHostController) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val currentRoute = currentDestination?.route
 
     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         MainDestination.entries.forEach { destination ->
-            val currentRoute = currentDestination?.route
             // The genre page belongs to the Explore tab, so Explore stays highlighted there.
             val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true ||
                 (destination == MainDestination.Explore && currentRoute == MainRoutes.Genre)
