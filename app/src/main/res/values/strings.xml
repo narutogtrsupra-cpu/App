@@ -187,4 +187,18 @@
     <string name="msg_removed_from_playlist">Removed from %1$s</string>
     <string name="msg_playlist_created">Created %1$s</string>
     <string name="msg_library_failed">Could not save that change. Please try again.</string>
+
+    <!-- Music on the device (Phase 11) -->
+    <string name="library_tab_device">On this device</string>
+    <string name="device_permission_title">Play music from this phone</string>
+    <string name="device_permission_message">Allow Auria to read audio files so it can list the music stored on this phone. Files are played from where they are; they are never copied or uploaded.</string>
+    <string name="device_permission_denied">Access was not allowed, so no music can be listed. You can allow it again here, or in the app\'s system settings.</string>
+    <string name="device_allow">Allow access</string>
+    <string name="device_open_settings">Open app settings</string>
+    <string name="device_refresh">Scan again</string>
+    <string name="device_empty_title">No music found</string>
+    <string name="device_empty_message">Songs saved on this phone appear here. Files from your browser downloads appear after you scan again.</string>
+    <string name="device_failed_title">Could not read your music</string>
+    <string name="device_failed_message">Something went wrong while reading the audio files. Try scanning again.</string>
+    <string name="action_download">Download from Jamendo (opens browser)</string>
 </resources>

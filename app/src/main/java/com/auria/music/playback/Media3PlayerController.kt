@@ -77,7 +77,7 @@ class Media3PlayerController @Inject constructor(
 
     override fun playQueue(tracks: List<Track>, startIndex: Int) {
         val startId = tracks.getOrNull(startIndex)?.id
-        val playable = tracks.mapNotNull { track -> track.toMediaItem()?.let { track.id to it } }
+        val playable = windowAround(tracks, startIndex).mapNotNull { track -> track.toMediaItem()?.let { track.id to it } }
         if (playable.isEmpty()) {
             _errors.tryEmit(PlaybackError.Unknown)
             return
@@ -88,6 +88,16 @@ class Media3PlayerController @Inject constructor(
             player.prepare()
             player.play()
         }
+    }
+
+    /**
+     * A queue is capped at [MAX_QUEUE] songs, centered on the song that was tapped, so a device
+     * library of thousands of files does not make every player update slow.
+     */
+    private fun windowAround(tracks: List<Track>, startIndex: Int): List<Track> {
+        if (tracks.size <= MAX_QUEUE) return tracks
+        val from = (startIndex - MAX_QUEUE / 4).coerceIn(0, tracks.size - MAX_QUEUE)
+        return tracks.subList(from, from + MAX_QUEUE)
     }
 
     override fun play() = withController { player ->
@@ -229,5 +239,6 @@ class Media3PlayerController @Inject constructor(
 
     private companion object {
         const val POSITION_POLL_MS = 250L
+        const val MAX_QUEUE = 500
     }
 }

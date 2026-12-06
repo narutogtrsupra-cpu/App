@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreVert
@@ -129,6 +130,16 @@ fun TrackActionsSheet(
                         label = stringResource(R.string.action_remove_from_playlist),
                         onClick = {
                             onRemoveFromPlaylist()
+                            onDismiss()
+                        },
+                    )
+                }
+                track.downloadUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                    SheetAction(
+                        icon = Icons.Rounded.Download,
+                        label = stringResource(R.string.action_download),
+                        onClick = {
+                            onOpenUrl(url)
                             onDismiss()
                         },
                     )

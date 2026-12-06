@@ -29,6 +29,8 @@ data class JamendoTrackDto(
     val image: String = "",
     val audio: String = "",
     val shareurl: String = "",
+    val audiodownload: String = "",
+    @SerialName("audiodownload_allowed") val audioDownloadAllowed: Boolean = false,
 )
 
 @Serializable

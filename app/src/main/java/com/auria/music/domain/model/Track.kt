@@ -16,5 +16,10 @@ data class Track(
     val streamUrl: String? = null,
     /** Page for this track on the provider's site (used for attribution links). */
     val webUrl: String? = null,
+    /**
+     * Provider's own download link, set only when the artist allows downloads. It is opened in the
+     * browser; the app never downloads or caches the file itself.
+     */
+    val downloadUrl: String? = null,
     val source: TrackSource,
 )

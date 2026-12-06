@@ -19,6 +19,7 @@ internal fun JamendoTrackDto.toDomain(): Track? {
         durationMs = duration * 1000L,
         streamUrl = audio,
         webUrl = shareurl.ifBlank { null },
+        downloadUrl = audiodownload.takeIf { audioDownloadAllowed && it.isNotBlank() },
         source = TrackSource.Jamendo,
     )
 }
