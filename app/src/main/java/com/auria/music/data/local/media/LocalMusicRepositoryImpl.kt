@@ -40,38 +40,37 @@ class LocalMusicRepositoryImpl @Inject constructor(
     }
 
     private fun query(): List<Track> {
-        val audio = MediaStore.Audio.Media
         val projection = arrayOf(
-            audio._ID,
-            audio.TITLE,
-            audio.ARTIST,
-            audio.ALBUM,
-            audio.ALBUM_ID,
-            audio.DURATION,
+            MediaStore.Audio.Media._ID,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.ALBUM_ID,
+            MediaStore.Audio.Media.DURATION,
         )
         // Music only: the system's "is music" flag, plus (Android 10+) the Download folder, where
         // files saved from a browser are often not flagged. Short clips are skipped.
         val selection = buildString {
-            append("${audio.DURATION} >= ? AND (${audio.IS_MUSIC} != 0")
+            append("${MediaStore.Audio.Media.DURATION} >= ? AND (${MediaStore.Audio.Media.IS_MUSIC} != 0")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                append(" OR ${audio.RELATIVE_PATH} LIKE 'Download/%'")
+                append(" OR ${MediaStore.Audio.Media.RELATIVE_PATH} LIKE 'Download/%'")
             }
             append(")")
         }
         val tracks = mutableListOf<Track>()
         context.contentResolver.query(
-            audio.EXTERNAL_CONTENT_URI,
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             projection,
             selection,
             arrayOf(MIN_DURATION_MS.toString()),
             null,
         )?.use { cursor ->
-            val idCol = cursor.getColumnIndexOrThrow(audio._ID)
-            val titleCol = cursor.getColumnIndexOrThrow(audio.TITLE)
-            val artistCol = cursor.getColumnIndexOrThrow(audio.ARTIST)
-            val albumCol = cursor.getColumnIndexOrThrow(audio.ALBUM)
-            val albumIdCol = cursor.getColumnIndexOrThrow(audio.ALBUM_ID)
-            val durationCol = cursor.getColumnIndexOrThrow(audio.DURATION)
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+            val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+            val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val artist = cursor.getString(artistCol)
@@ -83,7 +82,7 @@ class LocalMusicRepositoryImpl @Inject constructor(
                     album = album.cleanOrNull(),
                     artworkUrl = ContentUris.withAppendedId(ALBUM_ART_URI, cursor.getLong(albumIdCol)).toString(),
                     durationMs = cursor.getLong(durationCol),
-                    streamUrl = ContentUris.withAppendedId(audio.EXTERNAL_CONTENT_URI, id).toString(),
+                    streamUrl = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString(),
                     source = TrackSource.Local,
                 )
             }
