@@ -37,10 +37,25 @@ jobs:
 
       # Installs the SDK command-line tools and accepts the licences. Build-tools are
       # downloaded by the Android Gradle Plugin itself, at the version it needs.
-      - name: Set up Android SDK (Platform 37)
+      - name: Set up Android SDK tools
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-37"
+          packages: "platform-tools"
+
+      # The package name for API 37 is not guaranteed, so list what exists and try the likely names.
+      # If none installs, the Android Gradle Plugin downloads compileSdk 37 itself (licences are accepted above).
+      - name: Install Android SDK Platform 37
+        run: |
+          echo "Platforms offered by sdkmanager:"
+          sdkmanager --list 2>/dev/null | grep -E "platforms;android-(3[6-9]|[4-9][0-9])" | sort -u || true
+          for pkg in "platforms;android-37" "platforms;android-37.0"; do
+            if sdkmanager --list 2>/dev/null | grep -q "^ *$pkg "; then
+              echo "Installing $pkg"
+              yes | sdkmanager "$pkg"
+              exit 0
+            fi
+          done
+          echo "::warning::No platforms;android-37 package found by sdkmanager; Gradle will try to download compileSdk 37 itself."
 
       # Caches Gradle downloads and build outputs, and refuses a tampered Gradle wrapper jar.
       - name: Set up Gradle (cache)
