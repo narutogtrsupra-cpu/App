@@ -85,7 +85,7 @@
     <string name="error_playback_unknown">Playback failed. Try another track.</string>
 
     <!-- Temporary messages until the feature phase lands -->
-    <string name="msg_no_page">This item has no page on the provider's site</string>
+    <string name="msg_no_page">This item has no page on the provider site</string>
 
     <!-- Search -->
     <string name="search_hint">Songs, artists, albums, playlists</string>
