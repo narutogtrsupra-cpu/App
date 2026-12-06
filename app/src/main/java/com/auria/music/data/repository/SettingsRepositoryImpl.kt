@@ -5,11 +5,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.auria.music.domain.model.AccountMode
 import com.auria.music.domain.model.StreamQuality
 import com.auria.music.domain.model.ThemeMode
 import com.auria.music.domain.model.UserPreferences
+import com.auria.music.domain.repository.MAX_FADE_SECONDS
 import com.auria.music.domain.repository.SettingsRepository
 import java.io.IOException
 import javax.inject.Inject
@@ -42,6 +44,18 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.edit { it[ACCENT] = name }
     }
 
+    override suspend fun setDynamicColor(enabled: Boolean) {
+        dataStore.edit { it[DYNAMIC_COLOR] = enabled }
+    }
+
+    override suspend fun setArtworkColors(enabled: Boolean) {
+        dataStore.edit { it[ARTWORK_COLORS] = enabled }
+    }
+
+    override suspend fun setFadeSeconds(seconds: Int) {
+        dataStore.edit { it[FADE_SECONDS] = seconds.coerceIn(0, MAX_FADE_SECONDS) }
+    }
+
     override suspend fun setAccountMode(mode: AccountMode) {
         dataStore.edit { it[ACCOUNT_MODE] = mode.name }
     }
@@ -66,6 +80,9 @@ class SettingsRepositoryImpl @Inject constructor(
             onboardingCompleted = this[ONBOARDING_DONE] ?: defaults.onboardingCompleted,
             accountMode = enumOrDefault(this[ACCOUNT_MODE], defaults.accountMode),
             streamQuality = enumOrDefault(this[STREAM_QUALITY], defaults.streamQuality),
+            dynamicColor = this[DYNAMIC_COLOR] ?: defaults.dynamicColor,
+            artworkColors = this[ARTWORK_COLORS] ?: defaults.artworkColors,
+            fadeSeconds = (this[FADE_SECONDS] ?: defaults.fadeSeconds).coerceIn(0, MAX_FADE_SECONDS),
         )
     }
 
@@ -76,6 +93,9 @@ class SettingsRepositoryImpl @Inject constructor(
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val ACCOUNT_MODE = stringPreferencesKey("account_mode")
         val STREAM_QUALITY = stringPreferencesKey("stream_quality")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val ARTWORK_COLORS = booleanPreferencesKey("artwork_colors")
+        val FADE_SECONDS = intPreferencesKey("fade_seconds")
     }
 }
 

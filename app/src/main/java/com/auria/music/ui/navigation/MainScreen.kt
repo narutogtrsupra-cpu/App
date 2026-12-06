@@ -6,13 +6,18 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -93,6 +99,14 @@ import kotlinx.coroutines.launch
  * Tab state is saved and restored when switching tabs. Back closes the full player first;
  * then on any tab it returns to Home, then leaves the app.
  */
+/** Detail screens (genre, playlist) slide in a little from the right while fading; back reverses it. */
+private val detailEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    slideInHorizontally(tween(durationMillis = 300)) { it / 6 } + fadeIn(tween(durationMillis = 300))
+}
+private val detailPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+    slideOutHorizontally(tween(durationMillis = 250)) { it / 6 } + fadeOut(tween(durationMillis = 200))
+}
+
 @Composable
 fun MainScreen(
     playerViewModel: PlayerViewModel = hiltViewModel(),
@@ -252,6 +266,8 @@ fun MainScreen(
                 composable(
                     route = MainRoutes.Genre,
                     arguments = listOf(navArgument(MainRoutes.GenreArg) { type = NavType.StringType }),
+                    enterTransition = detailEnter,
+                    popExitTransition = detailPopExit,
                 ) {
                     GenreScreen(
                         onBack = { navController.popBackStack() },
@@ -268,6 +284,8 @@ fun MainScreen(
                 composable(
                     route = MainRoutes.Playlist,
                     arguments = listOf(navArgument(MainRoutes.PlaylistArg) { type = NavType.LongType }),
+                    enterTransition = detailEnter,
+                    popExitTransition = detailPopExit,
                 ) {
                     PlaylistScreen(
                         onBack = { navController.popBackStack() },

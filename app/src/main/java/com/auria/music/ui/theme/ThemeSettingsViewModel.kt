@@ -29,6 +29,18 @@ class ThemeSettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setAmoled(enabled) }
     }
 
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
+    }
+
+    fun setArtworkColors(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setArtworkColors(enabled) }
+    }
+
+    fun setFadeSeconds(seconds: Int) {
+        viewModelScope.launch { settingsRepository.setFadeSeconds(seconds) }
+    }
+
     fun setAccent(accent: AccentColor) {
         viewModelScope.launch { settingsRepository.setAccent(accent.name) }
     }

@@ -3,10 +3,13 @@ package com.auria.music.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.auria.music.domain.model.ThemeMode
@@ -111,12 +115,15 @@ private fun lightScheme(accent: AccentColor): ColorScheme = lightColorScheme(
  * App theme. Settings (Phase 13) will feed these parameters from DataStore.
  *
  * @param amoled true gives pure black backgrounds in dark mode; ignored in light mode.
+ * @param dynamicColor true uses the Material You palette from the wallpaper. It only takes
+ *   effect on Android 12 (API 31) and newer; older versions keep the brand accent.
  */
 @Composable
 fun AuriaTheme(
     themeMode: ThemeMode = ThemeMode.Dark,
     amoled: Boolean = true,
     accent: AccentColor = AccentColor.Violet,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -124,10 +131,25 @@ fun AuriaTheme(
         ThemeMode.Dark -> true
         ThemeMode.Light -> false
     }
-    val colorScheme = remember(dark, amoled, accent) {
-        if (dark) darkScheme(accent, amoled) else lightScheme(accent)
+    val context = LocalContext.current
+    val useDynamic = dynamicColor && supportsDynamicColor()
+    val colorScheme = remember(dark, amoled, accent, useDynamic) {
+        // The SDK check is written out here (not only in supportsDynamicColor) so lint can see it.
+        if (useDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (dark) dynamicDarkColorScheme(context).withAmoled(amoled) else dynamicLightColorScheme(context)
+        } else if (dark) {
+            darkScheme(accent, amoled)
+        } else {
+            lightScheme(accent)
+        }
     }
-    val extras = remember(dark, accent) { AuriaExtras(accent.primary, accent.secondary, dark) }
+    val extras = remember(colorScheme, dark, useDynamic) {
+        if (useDynamic) {
+            AuriaExtras(colorScheme.primary, colorScheme.tertiary, dark)
+        } else {
+            AuriaExtras(accent.primary, accent.secondary, dark)
+        }
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -147,6 +169,16 @@ fun AuriaTheme(
         CompositionLocalProvider(LocalAuriaExtras provides extras, content = content)
     }
 }
+
+/** Material You colors exist from Android 12. */
+fun supportsDynamicColor(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+private fun ColorScheme.withAmoled(amoled: Boolean): ColorScheme =
+    if (!amoled) this else copy(
+        background = AuriaPalette.Black,
+        surface = AuriaPalette.Black,
+        surfaceContainerLowest = AuriaPalette.Black,
+    )
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this

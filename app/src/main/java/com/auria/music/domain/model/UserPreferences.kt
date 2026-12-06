@@ -14,4 +14,10 @@ data class UserPreferences(
     val onboardingCompleted: Boolean = false,
     val accountMode: AccountMode = AccountMode.None,
     val streamQuality: StreamQuality = StreamQuality.Standard,
+    /** Use the wallpaper-based Material You palette (Android 12+ only; ignored on older versions). */
+    val dynamicColor: Boolean = false,
+    /** Tint the full player with colors taken from the album art. */
+    val artworkColors: Boolean = true,
+    /** Length of the fade out/in between songs in seconds; 0 turns it off. */
+    val fadeSeconds: Int = 0,
 )

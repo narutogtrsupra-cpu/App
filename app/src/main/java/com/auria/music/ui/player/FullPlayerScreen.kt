@@ -61,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.auria.music.ui.theme.ThemeSettingsViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.auria.music.ui.lyrics.LyricsSheet
 import com.auria.music.R
@@ -104,6 +106,8 @@ fun FullPlayerScreen(
     val liked by viewModel.isCurrentLiked.collectAsStateWithLifecycle()
     val equalizerViewModel: EqualizerViewModel = hiltViewModel()
     val eqState by equalizerViewModel.state.collectAsStateWithLifecycle()
+    val themeViewModel: ThemeSettingsViewModel = hiltViewModel()
+    val prefs by themeViewModel.preferences.collectAsStateWithLifecycle()
     val track = state.currentTrack
 
     // The queue can be emptied from the queue sheet; there is nothing left to show then.
@@ -114,13 +118,18 @@ fun FullPlayerScreen(
 
     var sheet by remember { mutableStateOf<PlayerSheet?>(null) }
     val background = MaterialTheme.colorScheme.background
-    val accent = MaterialTheme.colorScheme.primary
+    val themeAccent = MaterialTheme.colorScheme.primary
+    // Read as State and only used inside the draw lambda below, so the 600 ms color animation
+    // redraws the background without recomposing the whole player.
+    val artworkAccent = rememberArtworkColor(track.artworkUrl, prefs.artworkColors, themeAccent)
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(background)
-            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.30f), background, background)))
+            .drawBehind {
+                drawRect(Brush.verticalGradient(listOf(artworkAccent.value.copy(alpha = 0.30f), background, background)))
+            }
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {

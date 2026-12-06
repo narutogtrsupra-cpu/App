@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
                 themeMode = current.themeMode,
                 amoled = current.amoled,
                 accent = AccentColor.fromName(current.accentName),
+                dynamicColor = current.dynamicColor,
             ) {
                 AuriaNavHost(appViewModel = appViewModel)
             }

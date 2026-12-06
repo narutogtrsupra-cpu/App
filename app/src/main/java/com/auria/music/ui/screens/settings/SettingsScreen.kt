@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -33,6 +35,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +66,8 @@ import com.auria.music.ui.player.EqualizerViewModel
 import com.auria.music.ui.theme.AccentColor
 import com.auria.music.ui.theme.Spacing
 import com.auria.music.ui.theme.ThemeSettingsViewModel
+import com.auria.music.ui.theme.supportsDynamicColor
+import com.auria.music.domain.repository.MAX_FADE_SECONDS
 
 private const val JAMENDO_URL = "https://www.jamendo.com"
 
@@ -83,6 +88,7 @@ fun SettingsScreen(
     val showMessage = LocalShowMessage.current
 
     var showQualityDialog by remember { mutableStateOf(false) }
+    var showFadeDialog by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
     var confirmClearHistory by remember { mutableStateOf(false) }
 
@@ -149,6 +155,26 @@ fun SettingsScreen(
                 onCheckedChange = themeViewModel::setAmoled,
             )
         }
+        if (supportsDynamicColor()) {
+            item {
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = stringResource(R.string.settings_dynamic_color),
+                    subtitle = stringResource(R.string.settings_dynamic_color_subtitle),
+                    checked = prefs.dynamicColor,
+                    onCheckedChange = themeViewModel::setDynamicColor,
+                )
+            }
+        }
+        item {
+            SettingsSwitchRow(
+                icon = Icons.Rounded.Image,
+                title = stringResource(R.string.settings_artwork_colors),
+                subtitle = stringResource(R.string.settings_artwork_colors_subtitle),
+                checked = prefs.artworkColors,
+                onCheckedChange = themeViewModel::setArtworkColors,
+            )
+        }
 
         // ---- Playback ----
         item { SectionHeader(title = stringResource(R.string.settings_playback)) }
@@ -166,6 +192,18 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_quality),
                 subtitle = stringResource(prefs.streamQuality.labelRes()),
                 onClick = { showQualityDialog = true },
+            )
+        }
+        item {
+            SettingsRow(
+                icon = Icons.Rounded.SwapHoriz,
+                title = stringResource(R.string.settings_fade),
+                subtitle = if (prefs.fadeSeconds == 0) {
+                    stringResource(R.string.settings_fade_off)
+                } else {
+                    stringResource(R.string.settings_fade_seconds, prefs.fadeSeconds)
+                },
+                onClick = { showFadeDialog = true },
             )
         }
         item {
@@ -256,6 +294,14 @@ fun SettingsScreen(
         )
     }
 
+    if (showFadeDialog) {
+        FadeDialog(
+            seconds = prefs.fadeSeconds,
+            onChange = themeViewModel::setFadeSeconds,
+            onDismiss = { showFadeDialog = false },
+        )
+    }
+
     if (showEqualizer) {
         EqualizerSheet(viewModel = equalizerViewModel, onDismiss = { showEqualizer = false })
     }
@@ -278,6 +324,49 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+@Composable
+private fun FadeDialog(
+    seconds: Int,
+    onChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // Keep the slider smooth while dragging and save only when the finger lifts.
+    var value by remember(seconds) { mutableStateOf(seconds.toFloat()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_fade)) },
+        text = {
+            Column {
+                Text(
+                    text = if (value.toInt() == 0) {
+                        stringResource(R.string.settings_fade_off)
+                    } else {
+                        stringResource(R.string.settings_fade_seconds, value.toInt())
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Slider(
+                    value = value,
+                    onValueChange = { value = it },
+                    onValueChangeFinished = { onChange(value.toInt()) },
+                    valueRange = 0f..MAX_FADE_SECONDS.toFloat(),
+                    steps = MAX_FADE_SECONDS - 1,
+                )
+                Spacer(Modifier.height(Spacing.sm))
+                Text(
+                    text = stringResource(R.string.settings_fade_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_done)) }
+        },
+    )
 }
 
 @Composable

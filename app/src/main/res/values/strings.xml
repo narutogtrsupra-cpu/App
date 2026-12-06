@@ -170,6 +170,15 @@
     <string name="playlist_empty_title">This playlist is empty</string>
     <string name="playlist_empty_message">Open the menu next to any song and choose Add to playlist.</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_done">Done</string>
+    <string name="settings_dynamic_color">Material You colors</string>
+    <string name="settings_dynamic_color_subtitle">Match the app to your wallpaper colors. Android 12 and newer.</string>
+    <string name="settings_artwork_colors">Album art colors</string>
+    <string name="settings_artwork_colors_subtitle">Tint the full player with colors from the current album art.</string>
+    <string name="settings_fade">Fade between songs</string>
+    <string name="settings_fade_off">Off</string>
+    <string name="settings_fade_seconds">%1$d seconds</string>
+    <string name="settings_fade_note">The end of a song fades out and the next one fades in. The songs do not overlap, and a song with no known length is not faded.</string>
     <string name="action_save">Save</string>
     <string name="action_delete">Delete</string>
     <string name="action_like">Like</string>

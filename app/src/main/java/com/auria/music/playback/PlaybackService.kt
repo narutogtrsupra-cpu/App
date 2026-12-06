@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.auria.music.MainActivity
+import com.auria.music.domain.repository.SettingsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -31,6 +32,11 @@ class PlaybackService : MediaSessionService() {
 
     /** Equalizer and other audio effects; shared with the UI, attached to this player's audio session. */
     @Inject lateinit var equalizer: EqualizerManager
+
+    /** Source of the "fade between songs" setting. */
+    @Inject lateinit var settingsRepository: SettingsRepository
+
+    private var fadeController: FadeController? = null
 
     private var mediaSession: MediaSession? = null
 
@@ -65,6 +71,8 @@ class PlaybackService : MediaSessionService() {
             }
         })
 
+        fadeController = FadeController(player, settingsRepository).also { it.start() }
+
         // Tapping the notification reopens the app.
         val sessionActivity = PendingIntent.getActivity(
             this,
@@ -89,6 +97,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        fadeController?.release()
+        fadeController = null
         equalizer.release()
         mediaSession?.run {
             player.release()
