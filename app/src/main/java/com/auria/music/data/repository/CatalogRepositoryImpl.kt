@@ -12,7 +12,10 @@ import com.auria.music.domain.model.Artist
 import com.auria.music.domain.model.OnlinePlaylist
 import com.auria.music.domain.model.SearchResults
 import com.auria.music.domain.model.Track
+import com.auria.music.domain.model.StreamQuality
 import com.auria.music.domain.repository.CatalogRepository
+import com.auria.music.domain.repository.SettingsRepository
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.async
@@ -21,19 +24,28 @@ import kotlinx.coroutines.coroutineScope
 @Singleton
 class CatalogRepositoryImpl @Inject constructor(
     private val api: JamendoApi,
+    private val settings: SettingsRepository,
 ) : CatalogRepository {
+
+    /** Jamendo's name for the quality the user chose in Settings: mp31 = 96 kbps MP3, mp32 = high-quality MP3, flac = lossless. */
+    private suspend fun audioFormat(): String = when (settings.preferences.first().streamQuality) {
+        StreamQuality.DataSaver -> "mp31"
+        StreamQuality.Standard -> "mp32"
+        StreamQuality.Lossless -> "flac"
+    }
+
 
     // ---- Home ----
 
     override suspend fun trendingTracks(limit: Int): Outcome<List<Track>> =
-        request({ api.tracks(limit = limit, order = "popularity_week") }) { it.toDomain() }
+        request({ api.tracks(audioFormat = audioFormat(), limit = limit, order = "popularity_week") }) { it.toDomain() }
 
     override suspend fun newReleases(limit: Int): Outcome<List<Track>> =
-        request({ api.tracks(limit = limit, order = "releasedate_desc") }) { it.toDomain() }
+        request({ api.tracks(audioFormat = audioFormat(), limit = limit, order = "releasedate_desc") }) { it.toDomain() }
 
     /** "Recommended" = tracks hand-picked by the Jamendo team, ordered by monthly popularity. */
     override suspend fun recommendedTracks(limit: Int): Outcome<List<Track>> =
-        request({ api.tracks(limit = limit, order = "popularity_month", featured = "true") }) { it.toDomain() }
+        request({ api.tracks(audioFormat = audioFormat(), limit = limit, order = "popularity_month", featured = "true") }) { it.toDomain() }
 
     override suspend fun popularArtists(limit: Int): Outcome<List<Artist>> =
         request({ api.artists(limit = limit, order = "popularity_week", hasImage = "true") }) { it.toDomain() }
@@ -42,7 +54,7 @@ class CatalogRepositoryImpl @Inject constructor(
 
     override suspend fun search(query: String, limit: Int): SearchResults = coroutineScope {
         val tracks = async {
-            request({ api.tracks(limit = limit, order = "relevance", search = query) }) { it.toDomain() }
+            request({ api.tracks(audioFormat = audioFormat(), limit = limit, order = "relevance", search = query) }) { it.toDomain() }
         }
         val artists = async {
             request({ api.artists(limit = limit, order = "popularity_total", nameSearch = query) }) { it.toDomain() }
@@ -67,10 +79,10 @@ class CatalogRepositoryImpl @Inject constructor(
     // ---- Explore ----
 
     override suspend fun tracksByTag(tag: String, limit: Int): Outcome<List<Track>> =
-        request({ api.tracks(limit = limit, order = "popularity_week", tags = tag) }) { it.toDomain() }
+        request({ api.tracks(audioFormat = audioFormat(), limit = limit, order = "popularity_week", tags = tag) }) { it.toDomain() }
 
     override suspend fun topTracks(limit: Int): Outcome<List<Track>> =
-        request({ api.tracks(limit = limit, order = "popularity_month") }) { it.toDomain() }
+        request({ api.tracks(audioFormat = audioFormat(), limit = limit, order = "popularity_month") }) { it.toDomain() }
 
     // ---- Shared plumbing ----
 

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.auria.music.domain.model.AccountMode
+import com.auria.music.domain.model.StreamQuality
 import com.auria.music.domain.model.ThemeMode
 import com.auria.music.domain.model.UserPreferences
 import com.auria.music.domain.repository.SettingsRepository
@@ -45,6 +46,10 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.edit { it[ACCOUNT_MODE] = mode.name }
     }
 
+    override suspend fun setStreamQuality(quality: StreamQuality) {
+        dataStore.edit { it[STREAM_QUALITY] = quality.name }
+    }
+
     override suspend fun completeOnboarding(accountMode: AccountMode) {
         dataStore.edit {
             it[ONBOARDING_DONE] = true
@@ -60,6 +65,7 @@ class SettingsRepositoryImpl @Inject constructor(
             accentName = this[ACCENT] ?: defaults.accentName,
             onboardingCompleted = this[ONBOARDING_DONE] ?: defaults.onboardingCompleted,
             accountMode = enumOrDefault(this[ACCOUNT_MODE], defaults.accountMode),
+            streamQuality = enumOrDefault(this[STREAM_QUALITY], defaults.streamQuality),
         )
     }
 
@@ -69,6 +75,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val ACCENT = stringPreferencesKey("accent")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val ACCOUNT_MODE = stringPreferencesKey("account_mode")
+        val STREAM_QUALITY = stringPreferencesKey("stream_quality")
     }
 }
 

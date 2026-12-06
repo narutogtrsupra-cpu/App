@@ -13,4 +13,5 @@ data class UserPreferences(
     val accentName: String = "Violet",
     val onboardingCompleted: Boolean = false,
     val accountMode: AccountMode = AccountMode.None,
+    val streamQuality: StreamQuality = StreamQuality.Standard,
 )

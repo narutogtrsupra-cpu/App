@@ -55,7 +55,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.activity.result.IntentSenderRequest
+import com.auria.music.BuildConfig
 import com.auria.music.R
+import com.auria.music.ui.screens.settings.SettingsScreen
 import com.auria.music.domain.model.Track
 import com.auria.music.domain.model.YouTubeVideo
 import com.auria.music.ui.library.LibraryScreen
@@ -274,9 +276,19 @@ fun MainScreen(
                     )
                 }
                 composable(MainDestination.Settings.route) {
-                    // Temporary: the Settings screen is built in Phase 13. Until then this tab
-                    // hosts the component gallery, which already has working theme controls.
-                    ComponentGalleryRoute()
+                    SettingsScreen(
+                        profile = authState.profile,
+                        onOpenAccount = { showAccountSheet = true },
+                        onOpenUrl = ::openUrl,
+                        onOpenGallery = if (BuildConfig.DEBUG) {
+                            { navController.navigate(MainRoutes.Gallery) }
+                        } else {
+                            null
+                        },
+                    )
+                }
+                if (BuildConfig.DEBUG) {
+                    composable(MainRoutes.Gallery) { ComponentGalleryRoute() }
                 }
             }
         }
@@ -341,7 +353,8 @@ private fun AuriaBottomBar(navController: NavHostController) {
             // The genre page belongs to the Explore tab, so Explore stays highlighted there.
             val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true ||
                 (destination == MainDestination.Explore && currentRoute == MainRoutes.Genre) ||
-                (destination == MainDestination.Library && currentRoute == MainRoutes.Playlist)
+                (destination == MainDestination.Library && currentRoute == MainRoutes.Playlist) ||
+                (destination == MainDestination.Settings && currentRoute == MainRoutes.Gallery)
             val iconScale by animateFloatAsState(
                 targetValue = if (selected) 1.12f else 1f,
                 label = "navIconScale",

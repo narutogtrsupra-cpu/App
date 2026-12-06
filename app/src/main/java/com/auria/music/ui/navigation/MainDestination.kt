@@ -22,6 +22,9 @@ object MainRoutes {
     const val Genre = "genre/{$GenreArg}"
     fun genre(tag: String) = "genre/$tag"
 
+    /** Debug builds only: the component gallery, reached from Settings > About. */
+    const val Gallery = "gallery"
+
     const val PlaylistArg = PlaylistViewModel.ARG_ID
     const val Playlist = "playlist/{$PlaylistArg}"
     fun playlist(id: Long) = "playlist/$id"
