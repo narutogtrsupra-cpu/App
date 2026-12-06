@@ -125,8 +125,7 @@ fun MainScreen(
     var actionTrack by remember { mutableStateOf<Track?>(null) }
 
     val uriHandler = LocalUriHandler.current
-    val artistSoon = stringResource(R.string.msg_artist_soon)
-    val detailsSoon = stringResource(R.string.msg_details_soon)
+    val noPage = stringResource(R.string.msg_no_page)
     val openFailed = stringResource(R.string.msg_open_failed)
 
     fun showMessage(message: String) {
@@ -142,6 +141,11 @@ fun MainScreen(
         } catch (e: Exception) {
             showMessage(openFailed)
         }
+    }
+
+    // Artist, album and playlist pages are the provider's own pages (Jamendo), opened in the browser.
+    fun openProviderPage(webUrl: String?) {
+        if (webUrl.isNullOrBlank()) showMessage(noPage) else openUrl(webUrl)
     }
 
     // Google account: notices, and the consent screen Google asks us to show for YouTube access.
@@ -241,7 +245,7 @@ fun MainScreen(
                 composable(MainDestination.Home.route) {
                     HomeScreen(
                         onPlayTracks = playerViewModel::playTracks,
-                        onArtistClick = { showMessage(artistSoon) },
+                        onArtistClick = { openProviderPage(it.webUrl) },
                         profile = authState.profile,
                         onAccountClick = { showAccountSheet = true },
                     )
@@ -249,9 +253,9 @@ fun MainScreen(
                 composable(MainDestination.Search.route) {
                     SearchScreen(
                         onPlayTracks = playerViewModel::playTracks,
-                        onArtistClick = { showMessage(artistSoon) },
-                        onAlbumClick = { showMessage(detailsSoon) },
-                        onPlaylistClick = { showMessage(detailsSoon) },
+                        onArtistClick = { openProviderPage(it.webUrl) },
+                        onAlbumClick = { openProviderPage(it.webUrl) },
+                        onPlaylistClick = { openProviderPage(it.webUrl) },
                         onOpenUrl = ::openUrl,
                         onPlayYouTube = ::playYouTube,
                     )
