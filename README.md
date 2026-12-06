@@ -2,7 +2,7 @@
 
 A premium Android music app built with Kotlin, Jetpack Compose, Media3, Room, DataStore and Hilt.
 
-Status: all 16 planned phases are committed. Nothing has been confirmed as a finished release yet: a first successful cloud build, device testing and a signed release APK are still to be done by the owner.
+Status: all 16 planned phases are committed. A GitHub Actions run has built the debug APK and passed the unit tests (see `docs/CLOUD_BUILD.md`). Still open: a signed release APK, and testing on a real device.
 
 Docs: [`docs/CLOUD_BUILD.md`](docs/CLOUD_BUILD.md) (build in GitHub Actions, from a phone), [`docs/RELEASE.md`](docs/RELEASE.md) (build and sign on a computer), [`docs/TESTING.md`](docs/TESTING.md), [`docs/GOOGLE_SETUP.md`](docs/GOOGLE_SETUP.md), [`docs/OFFLINE_AND_LICENSING.md`](docs/OFFLINE_AND_LICENSING.md).
 

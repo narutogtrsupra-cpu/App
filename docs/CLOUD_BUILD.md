@@ -2,7 +2,9 @@
 
 The workflow file is `.github/workflows/android-build.yml`. It runs on GitHub's Ubuntu servers, so you need no computer.
 
-**Honest status:** the workflow has been written and checked for valid YAML, but it only counts as working once a run in your repository's **Actions** tab shows a green check. Until you or I have seen that, treat it as untested. If a step fails, the log will say which one.
+**Status (what has actually been observed):** GitHub Actions run #47687095616 on commit `f843fc9` finished with a green result. In that run: the 27 unit tests passed, the debug APK built (about 27.7 MB), `apksigner verify` reported `Verifies` with the throw-away Android Debug key, the debug APK was uploaded as an artifact, and the release build (R8 and lint vital) compiled. The release APK in that run was **unsigned and not uploaded**, because no signing secrets exist yet. **No signed release APK has been produced or verified yet**, and **no APK has been installed or run on a device by me.**
+
+The first runs failed and exposed real problems that are now fixed: Compose 1.13 needs `compileSdk` 37.1 or newer, the Room schema export argument was wrong (`room.schemaLocation`), a Kotlin compile error in `LocalMusicRepositoryImpl`, a malformed string resource, and one broken unit test. Earlier "it works" reports from local builds did not catch these, so treat the cloud run as the authority.
 
 ## What the workflow does
 1. Installs JDK 17 and Android SDK Platform 37; caches Gradle (and checks the Gradle wrapper jar is genuine).

@@ -6,7 +6,7 @@ Windows users: use `gradlew.bat` where the guide says `./gradlew`, and PowerShel
 
 ## Part 0. What you need first (prerequisites)
 1. **Android Studio**, recent enough for Android Gradle Plugin 9.5 (the README says Rabbit 2, 2026.2.2 or newer). Install it from developer.android.com/studio.
-2. **Android SDK Platform 37** and the SDK Build-Tools: Android Studio > Settings > Languages & Frameworks > Android SDK > tick "Android 17 (API 37)" if it is listed under that name, plus "Android SDK Build-Tools", then Apply. Note the **Android SDK Location** shown at the top; you need it below.
+2. **Android SDK Platform 37.1** (the project compiles against API 37.1; Android Studio can download it when prompted) and the SDK Build-Tools: Android Studio > Settings > Languages & Frameworks > Android SDK > tick "Android 17 (API 37)" if it is listed under that name, plus "Android SDK Build-Tools", then Apply. Note the **Android SDK Location** shown at the top; you need it below.
 3. **JDK 17.** Android Studio's bundled JDK is fine. `keytool` (used in Part 2) ships with it.
 4. An **internet connection** for the first build (Gradle 9.6.0 and libraries download once).
 5. Your **API keys** (see `docs/GOOGLE_SETUP.md` and `local.properties.example`):
