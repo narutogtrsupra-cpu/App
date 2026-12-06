@@ -23,6 +23,17 @@ interface JamendoApi {
         @Query("tags") tags: String? = null,
     ): JamendoResponse<JamendoTrackDto>
 
+    /**
+     * One track with `include=lyrics`. The documentation does not describe the lyrics field, so the
+     * response is read defensively (see JamendoLyricsDto).
+     */
+    @GET("tracks/")
+    suspend fun trackLyrics(
+        @Query("id") id: String,
+        @Query("include") include: String = "lyrics",
+        @Query("limit") limit: Int = 1,
+    ): JamendoResponse<JamendoLyricsDto>
+
     @GET("artists/")
     suspend fun artists(
         @Query("limit") limit: Int,

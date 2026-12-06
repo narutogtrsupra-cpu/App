@@ -201,4 +201,21 @@
     <string name="device_failed_title">Could not read your music</string>
     <string name="device_failed_message">Something went wrong while reading the audio files. Try scanning again.</string>
     <string name="action_download">Download from Jamendo (opens browser)</string>
+
+    <!-- Lyrics and equalizer (Phase 12) -->
+    <string name="cd_equalizer">Equalizer</string>
+    <string name="cd_lyrics">Lyrics</string>
+    <string name="lyrics_credit">Lyrics provided by the artist through Jamendo</string>
+    <string name="lyrics_none_title">No lyrics available</string>
+    <string name="lyrics_none_message">Jamendo has no lyrics for this song.</string>
+    <string name="lyrics_unsupported_message">Lyrics are only available for Jamendo songs. Auria does not read lyrics from files on your device.</string>
+    <string name="eq_title">Equalizer</string>
+    <string name="eq_unavailable">The equalizer is not available right now. Start playing a song, and check that your device supports audio effects.</string>
+    <string name="eq_custom">Custom</string>
+    <string name="eq_bass">Bass boost</string>
+    <string name="eq_surround">Surround</string>
+    <string name="eq_loudness">Loudness</string>
+    <string name="eq_loudness_warning">Loudness adds volume. Turn your device volume down first to protect your hearing.</string>
+    <string name="eq_reset">Reset</string>
+    <string name="eq_scope_note">Applies to music played by Auria. Videos in the YouTube player are not affected.</string>
 </resources>

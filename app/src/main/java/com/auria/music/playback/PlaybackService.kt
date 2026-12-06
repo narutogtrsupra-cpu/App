@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -12,6 +13,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.auria.music.MainActivity
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * Owns the ExoPlayer and the MediaSession. Because playback lives in this foreground service,
@@ -22,8 +25,12 @@ import com.auria.music.MainActivity
  * Only sources whose terms allow background playback are played here (local files and
  * Jamendo's Creative Commons streams). YouTube is never played through this service.
  */
+@AndroidEntryPoint
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
+
+    /** Equalizer and other audio effects; shared with the UI, attached to this player's audio session. */
+    @Inject lateinit var equalizer: EqualizerManager
 
     private var mediaSession: MediaSession? = null
 
@@ -51,6 +58,13 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK) // keep CPU and Wi-Fi awake while streaming
             .build()
 
+        equalizer.attach(player.audioSessionId)
+        player.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                equalizer.attach(audioSessionId)
+            }
+        })
+
         // Tapping the notification reopens the app.
         val sessionActivity = PendingIntent.getActivity(
             this,
@@ -75,6 +89,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        equalizer.release()
         mediaSession?.run {
             player.release()
             release()

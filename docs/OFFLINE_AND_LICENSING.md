@@ -18,3 +18,14 @@ Liked songs or a playlist do not have it.
 
 ## YouTube
 YouTube content is never downloaded, cached or played in the background (official embedded player only).
+
+## Lyrics (Phase 12)
+Lyrics are read only from Jamendo's API (`tracks/?include=lyrics`), which carries text supplied by the
+artists. The field's format is not documented, so the app accepts a plain text value only and otherwise
+reports "no lyrics". Songs from other sources (files on the device) have no licensed lyrics service in the
+app, so the lyrics sheet says so instead of guessing. No third-party lyrics database is used.
+
+## Equalizer (Phase 12)
+Built on Android's own audio effects (equalizer, bass boost, virtualizer, loudness enhancer) attached to
+the player's audio session. It affects music Auria plays itself (Jamendo and device files). YouTube's embedded
+player is separate and cannot be processed.

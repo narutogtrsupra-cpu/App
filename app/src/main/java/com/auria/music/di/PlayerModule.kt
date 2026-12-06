@@ -1,6 +1,8 @@
 package com.auria.music.di
 
+import com.auria.music.domain.playback.AudioEffectsController
 import com.auria.music.domain.playback.PlayerController
+import com.auria.music.playback.EqualizerManager
 import com.auria.music.playback.Media3PlayerController
 import dagger.Binds
 import dagger.Module
@@ -16,4 +18,9 @@ abstract class PlayerModule {
     @Binds
     @Singleton
     abstract fun bindPlayerController(impl: Media3PlayerController): PlayerController
+
+    /** The same singleton that PlaybackService attaches to the player. */
+    @Binds
+    @Singleton
+    abstract fun bindAudioEffects(impl: EqualizerManager): AudioEffectsController
 }

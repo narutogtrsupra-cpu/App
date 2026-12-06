@@ -2,6 +2,7 @@ package com.auria.music.data.remote.jamendo
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** Every Jamendo response is { headers, results }. A non-zero headers.code means an error. */
 @Serializable
@@ -56,4 +57,11 @@ data class JamendoArtistDto(
     val name: String = "",
     val image: String = "",
     val shareurl: String = "",
+)
+
+/** Track id plus its lyrics. The lyrics are a raw JSON value because their exact shape is not documented. */
+@Serializable
+data class JamendoLyricsDto(
+    val id: String = "",
+    val lyrics: JsonElement? = null,
 )

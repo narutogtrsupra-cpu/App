@@ -28,9 +28,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
@@ -68,7 +70,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.auria.music.ui.lyrics.LyricsSheet
 import com.auria.music.R
 import com.auria.music.domain.model.RepeatMode
 import com.auria.music.ui.common.formatDuration
@@ -79,7 +83,7 @@ import com.auria.music.ui.library.TrackMenuButton
 import com.auria.music.ui.theme.Spacing
 import com.auria.music.ui.theme.auria
 
-private enum class PlayerSheet { Queue, Speed, Sleep }
+private enum class PlayerSheet { Queue, Speed, Sleep, Equalizer, Lyrics }
 
 /**
  * Full-screen player. It slides over the whole app (see MainScreen).
@@ -98,6 +102,8 @@ fun FullPlayerScreen(
     val sleepRemaining by viewModel.sleepRemainingMs.collectAsStateWithLifecycle()
     val position = viewModel.positionMs.collectAsStateWithLifecycle()
     val liked by viewModel.isCurrentLiked.collectAsStateWithLifecycle()
+    val equalizerViewModel: EqualizerViewModel = hiltViewModel()
+    val eqState by equalizerViewModel.state.collectAsStateWithLifecycle()
     val track = state.currentTrack
 
     // The queue can be emptied from the queue sheet; there is nothing left to show then.
@@ -217,12 +223,12 @@ fun FullPlayerScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.xl, vertical = Spacing.lg),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = Spacing.sm, vertical = Spacing.lg),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             UtilityButton(
-                label = formatSpeed(state.speed),
+                label = if (state.speed != 1f) formatSpeed(state.speed) else null,
                 icon = Icons.Rounded.Speed,
                 description = stringResource(R.string.cd_playback_speed),
                 active = state.speed != 1f,
@@ -234,6 +240,20 @@ fun FullPlayerScreen(
                 description = stringResource(R.string.cd_sleep_timer),
                 active = sleepRemaining != null,
                 onClick = { sheet = PlayerSheet.Sleep },
+            )
+            UtilityButton(
+                label = null,
+                icon = Icons.Rounded.Equalizer,
+                description = stringResource(R.string.cd_equalizer),
+                active = eqState.enabled,
+                onClick = { sheet = PlayerSheet.Equalizer },
+            )
+            UtilityButton(
+                label = null,
+                icon = Icons.Rounded.Lyrics,
+                description = stringResource(R.string.cd_lyrics),
+                active = false,
+                onClick = { sheet = PlayerSheet.Lyrics },
             )
             UtilityButton(
                 label = null,
@@ -261,6 +281,14 @@ fun FullPlayerScreen(
             remainingMs = sleepRemaining,
             onStart = viewModel::startSleepTimer,
             onCancel = viewModel::cancelSleepTimer,
+            onDismiss = { sheet = null },
+        )
+        PlayerSheet.Equalizer -> EqualizerSheet(
+            viewModel = equalizerViewModel,
+            onDismiss = { sheet = null },
+        )
+        PlayerSheet.Lyrics -> LyricsSheet(
+            track = track,
             onDismiss = { sheet = null },
         )
         null -> Unit
