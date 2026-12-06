@@ -35,6 +35,7 @@ import com.auria.music.ui.components.SectionHeader
 import com.auria.music.ui.components.SkeletonTrackRow
 import com.auria.music.ui.components.TrackRow
 import com.auria.music.ui.components.bounceClick
+import com.auria.music.ui.library.TrackMenuButton
 import com.auria.music.ui.theme.Spacing
 
 @Composable
@@ -104,7 +105,12 @@ fun ExploreScreen(
                     artist = track.artist,
                     artworkUrl = track.artworkUrl,
                     onClick = { onPlayTracks(charts.tracks, charts.tracks.indexOf(track)) },
-                    trailing = { OpenProviderButton(track.webUrl, onOpenUrl) },
+                    trailing = {
+                        Row {
+                            OpenProviderButton(track.webUrl, onOpenUrl)
+                            TrackMenuButton(track)
+                        }
+                    },
                 )
             }
         }

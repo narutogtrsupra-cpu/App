@@ -37,6 +37,7 @@ import com.auria.music.ui.components.ErrorState
 import com.auria.music.ui.components.OpenProviderButton
 import com.auria.music.ui.components.SkeletonTrackRow
 import com.auria.music.ui.components.TrackRow
+import com.auria.music.ui.library.TrackMenuButton
 import com.auria.music.ui.theme.Spacing
 
 @Composable
@@ -97,7 +98,12 @@ fun GenreScreen(
                         artist = track.artist,
                         artworkUrl = track.artworkUrl,
                         onClick = { onPlayTracks(state.tracks, state.tracks.indexOf(track)) },
-                        trailing = { OpenProviderButton(track.webUrl, onOpenUrl) },
+                        trailing = {
+                        Row {
+                            OpenProviderButton(track.webUrl, onOpenUrl)
+                            TrackMenuButton(track)
+                        }
+                    },
                     )
                 }
             }

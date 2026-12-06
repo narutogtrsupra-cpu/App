@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -73,6 +75,7 @@ import com.auria.music.ui.common.formatDuration
 import com.auria.music.ui.components.ArtworkImage
 import com.auria.music.ui.components.OpenProviderButton
 import com.auria.music.ui.components.bounceClick
+import com.auria.music.ui.library.TrackMenuButton
 import com.auria.music.ui.theme.Spacing
 import com.auria.music.ui.theme.auria
 
@@ -94,6 +97,7 @@ fun FullPlayerScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sleepRemaining by viewModel.sleepRemainingMs.collectAsStateWithLifecycle()
     val position = viewModel.positionMs.collectAsStateWithLifecycle()
+    val liked by viewModel.isCurrentLiked.collectAsStateWithLifecycle()
     val track = state.currentTrack
 
     // The queue can be emptied from the queue sheet; there is nothing left to show then.
@@ -160,21 +164,35 @@ fun FullPlayerScreen(
         }
 
         Spacer(Modifier.height(Spacing.lg))
-        Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
-            Text(
-                text = track.title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = track.artist,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(
+            modifier = Modifier.padding(start = Spacing.xl, end = Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = track.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = track.artist,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+        
+            }
+            IconButton(onClick = viewModel::toggleCurrentLiked) {
+                Icon(
+                    imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = stringResource(if (liked) R.string.cd_unlike else R.string.cd_like),
+                    tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            TrackMenuButton(track)
         }
 
         SeekBar(

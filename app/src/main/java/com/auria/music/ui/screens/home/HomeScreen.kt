@@ -40,6 +40,7 @@ import com.auria.music.ui.components.SectionHeader
 import com.auria.music.ui.components.SkeletonBox
 import com.auria.music.ui.components.SkeletonMediaCard
 import com.auria.music.ui.components.TrackRow
+import com.auria.music.ui.library.TrackMenuButton
 import com.auria.music.ui.theme.Spacing
 import java.time.LocalTime
 
@@ -136,6 +137,7 @@ private fun HomeContent(
                         artist = track.artist,
                         artworkUrl = track.artworkUrl,
                         onClick = { onPlayTracks(state.recommended, state.recommended.indexOf(track)) },
+                        trailing = { TrackMenuButton(track) },
                     )
                 }
             }

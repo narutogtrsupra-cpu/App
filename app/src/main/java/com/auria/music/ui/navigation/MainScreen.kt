@@ -29,6 +29,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +56,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.activity.result.IntentSenderRequest
 import com.auria.music.R
+import com.auria.music.domain.model.Track
 import com.auria.music.domain.model.YouTubeVideo
+import com.auria.music.ui.library.LibraryScreen
+import com.auria.music.ui.library.LocalOnTrackMore
+import com.auria.music.ui.library.LocalShowMessage
+import com.auria.music.ui.library.PlaylistScreen
+import com.auria.music.ui.library.TrackActionsSheet
+import com.auria.music.ui.library.TrackActionsViewModel
+import com.auria.music.ui.library.text
 import com.auria.music.ui.account.AccountSheet
 import com.auria.music.ui.account.AuthViewModel
 import com.auria.music.ui.account.messageRes
@@ -69,7 +78,6 @@ import com.auria.music.ui.screens.explore.ExploreScreen
 import com.auria.music.ui.screens.explore.GenreScreen
 import com.auria.music.ui.screens.gallery.ComponentGalleryRoute
 import com.auria.music.ui.screens.home.HomeScreen
-import com.auria.music.ui.screens.placeholder.ComingSoonScreen
 import com.auria.music.ui.screens.search.SearchScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -87,6 +95,7 @@ import kotlinx.coroutines.launch
 fun MainScreen(
     playerViewModel: PlayerViewModel = hiltViewModel(),
     authViewModel: AuthViewModel = hiltViewModel(),
+    trackActionsViewModel: TrackActionsViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -96,6 +105,8 @@ fun MainScreen(
     // The YouTube video being shown in the embedded player (id and title survive rotation).
     var youTubeId by rememberSaveable { mutableStateOf<String?>(null) }
     var youTubeTitle by rememberSaveable { mutableStateOf("") }
+    // The song whose actions sheet (like, add to playlist) is open.
+    var actionTrack by remember { mutableStateOf<Track?>(null) }
 
     val uriHandler = LocalUriHandler.current
     val artistSoon = stringResource(R.string.msg_artist_soon)
@@ -128,6 +139,9 @@ fun MainScreen(
     val resources = LocalContext.current.resources
     LaunchedEffect(authViewModel) {
         authMessages.collect { showMessage(resources.getString(it.messageRes())) }
+    }
+    LaunchedEffect(trackActionsViewModel) {
+        trackActionsViewModel.messages.collect { showMessage(it.text(resources)) }
     }
     LaunchedEffect(authViewModel) {
         consentRequests.collect { consentLauncher.launch(IntentSenderRequest.Builder(it).build()) }
@@ -179,6 +193,10 @@ fun MainScreen(
         }
     }
 
+    CompositionLocalProvider(
+        LocalShowMessage provides ::showMessage,
+        LocalOnTrackMore provides { track -> actionTrack = track },
+    ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -240,10 +258,19 @@ fun MainScreen(
                     )
                 }
                 composable(MainDestination.Library.route) {
-                    ComingSoonScreen(
-                        icon = MainDestination.Library.selectedIcon,
-                        title = stringResource(R.string.soon_library_title),
-                        message = stringResource(R.string.soon_library_message),
+                    LibraryScreen(
+                        onPlayTracks = playerViewModel::playTracks,
+                        onPlaylistClick = { id -> navController.navigate(MainRoutes.playlist(id)) },
+                    )
+                }
+                composable(
+                    route = MainRoutes.Playlist,
+                    arguments = listOf(navArgument(MainRoutes.PlaylistArg) { type = NavType.LongType }),
+                ) {
+                    PlaylistScreen(
+                        onBack = { navController.popBackStack() },
+                        onPlayTracks = playerViewModel::playTracks,
+                        onOpenUrl = ::openUrl,
                     )
                 }
                 composable(MainDestination.Settings.route) {
@@ -290,6 +317,16 @@ fun MainScreen(
                 onOpenUrl = ::openUrl,
             )
         }
+
+        actionTrack?.let { track ->
+            TrackActionsSheet(
+                track = track,
+                viewModel = trackActionsViewModel,
+                onDismiss = { actionTrack = null },
+                onOpenUrl = ::openUrl,
+            )
+        }
+    }
     }
 }
 
@@ -303,7 +340,8 @@ private fun AuriaBottomBar(navController: NavHostController) {
         MainDestination.entries.forEach { destination ->
             // The genre page belongs to the Explore tab, so Explore stays highlighted there.
             val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true ||
-                (destination == MainDestination.Explore && currentRoute == MainRoutes.Genre)
+                (destination == MainDestination.Explore && currentRoute == MainRoutes.Genre) ||
+                (destination == MainDestination.Library && currentRoute == MainRoutes.Playlist)
             val iconScale by animateFloatAsState(
                 targetValue = if (selected) 1.12f else 1f,
                 label = "navIconScale",
@@ -314,7 +352,7 @@ private fun AuriaBottomBar(navController: NavHostController) {
                     when {
                         // Already on this tab's root screen: nothing to do.
                         currentRoute == destination.route -> Unit
-                        // On a sub-screen of this tab (a genre page): go back to the tab's root.
+                        // On a sub-screen of this tab (a genre or playlist page): go back to the tab's root.
                         selected -> navController.popBackStack(destination.route, inclusive = false)
                         else -> navController.navigate(destination.route) {
                             popUpTo(navController.graph.findStartDestination().id) { saveState = true }

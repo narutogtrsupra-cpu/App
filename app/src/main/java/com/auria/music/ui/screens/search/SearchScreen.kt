@@ -61,6 +61,7 @@ import com.auria.music.domain.model.Track
 import com.auria.music.domain.model.YouTubeVideo
 import com.auria.music.ui.common.formatDuration
 import com.auria.music.ui.common.message
+import com.auria.music.ui.library.TrackMenuButton
 import com.auria.music.ui.components.AuriaChip
 import com.auria.music.ui.components.EmptyState
 import com.auria.music.ui.components.ErrorState
@@ -383,7 +384,12 @@ private fun ResultsContent(
                     artist = track.artist,
                     artworkUrl = track.artworkUrl,
                     onClick = { onPlayTracks(songs, songs.indexOf(track)) },
-                    trailing = { OpenProviderButton(track.webUrl, onOpenUrl) },
+                    trailing = {
+                        Row {
+                            OpenProviderButton(track.webUrl, onOpenUrl)
+                            TrackMenuButton(track)
+                        }
+                    },
                 )
             }
             SearchTab.Artists -> ResultList(

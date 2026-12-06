@@ -14,12 +14,17 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.auria.music.R
+import com.auria.music.ui.library.PlaylistViewModel
 
 /** Routes inside the main shell that are not bottom-navigation tabs. */
 object MainRoutes {
     const val GenreArg = "tag"
     const val Genre = "genre/{$GenreArg}"
     fun genre(tag: String) = "genre/$tag"
+
+    const val PlaylistArg = PlaylistViewModel.ARG_ID
+    const val Playlist = "playlist/{$PlaylistArg}"
+    fun playlist(id: Long) = "playlist/$id"
 }
 
 /** The five bottom-navigation tabs, in display order. */
