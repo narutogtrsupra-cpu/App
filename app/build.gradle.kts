@@ -132,6 +132,12 @@ dependencies {
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.kotlinx.serialization.json)
 
+    // Google sign-in (Credential Manager) and API authorization
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.google.googleid)
+    implementation(libs.play.services.auth)
+
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 

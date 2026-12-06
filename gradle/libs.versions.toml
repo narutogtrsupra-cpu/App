@@ -20,6 +20,9 @@ coroutines = "1.11.0"
 serialization = "1.12.0"
 palette = "1.1.0"
 junit = "4.13.2"
+credentials = "1.6.0"
+googleid = "1.2.1"
+playServicesAuth = "22.0.0"
 
 [libraries]
 # AndroidX core
@@ -77,6 +80,12 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 # Coroutines
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+
+# Google sign-in and authorization
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+google-googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
+play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 
 # Testing
 junit = { module = "junit:junit", version.ref = "junit" }

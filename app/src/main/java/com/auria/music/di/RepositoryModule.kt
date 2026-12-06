@@ -1,11 +1,15 @@
 package com.auria.music.di
 
+import com.auria.music.data.account.AccountRepositoryImpl
 import com.auria.music.data.repository.CatalogRepositoryImpl
 import com.auria.music.data.repository.SearchHistoryRepositoryImpl
 import com.auria.music.data.repository.SettingsRepositoryImpl
+import com.auria.music.data.repository.YouTubeRepositoryImpl
+import com.auria.music.domain.repository.AccountRepository
 import com.auria.music.domain.repository.CatalogRepository
 import com.auria.music.domain.repository.SearchHistoryRepository
 import com.auria.music.domain.repository.SettingsRepository
+import com.auria.music.domain.repository.YouTubeRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -28,4 +32,12 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSearchHistoryRepository(impl: SearchHistoryRepositoryImpl): SearchHistoryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAccountRepository(impl: AccountRepositoryImpl): AccountRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindYouTubeRepository(impl: YouTubeRepositoryImpl): YouTubeRepository
 }

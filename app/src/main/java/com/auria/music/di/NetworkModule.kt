@@ -1,10 +1,14 @@
 package com.auria.music.di
 
 import com.auria.music.BuildConfig
+import android.content.Context
 import com.auria.music.data.remote.jamendo.JamendoApi
+import com.auria.music.data.remote.youtube.YouTubeApi
+import com.auria.music.data.remote.youtube.signingCertSha1
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
@@ -44,6 +48,46 @@ object NetworkModule {
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(JamendoApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideYouTubeApi(
+        client: OkHttpClient,
+        json: Json,
+        @ApplicationContext context: Context,
+    ): YouTubeApi {
+        val interceptor = YouTubeParamsInterceptor(context.packageName, signingCertSha1(context))
+        return Retrofit.Builder()
+            .baseUrl("https://www.googleapis.com/youtube/v3/")
+            .client(client.newBuilder().addInterceptor(interceptor).build())
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(YouTubeApi::class.java)
+    }
+}
+
+/**
+ * Adds the API key to every YouTube request. If the key is restricted to Android apps in Google
+ * Cloud, Google also needs the package name and signing fingerprint, sent as headers.
+ */
+private class YouTubeParamsInterceptor(
+    private val packageName: String,
+    private val certSha1: String?,
+) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val builder = chain.request().newBuilder()
+        if (BuildConfig.YOUTUBE_API_KEY.isNotBlank()) {
+            val url = chain.request().url.newBuilder()
+                .addQueryParameter("key", BuildConfig.YOUTUBE_API_KEY)
+                .build()
+            builder.url(url)
+            if (certSha1 != null) {
+                builder.header("X-Android-Package", packageName)
+                builder.header("X-Android-Cert", certSha1)
+            }
+        }
+        return chain.proceed(builder.build())
+    }
 }
 
 /** Adds the API key and JSON format to every Jamendo request. */

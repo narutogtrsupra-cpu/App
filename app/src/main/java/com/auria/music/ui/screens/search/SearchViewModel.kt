@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.auria.music.domain.common.Outcome
 import com.auria.music.domain.model.SearchResults
+import com.auria.music.domain.model.YouTubeVideo
 import com.auria.music.domain.repository.CatalogRepository
 import com.auria.music.domain.repository.SearchHistoryRepository
+import com.auria.music.domain.repository.YouTubeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,7 +22,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class SearchTab { Songs, Artists, Albums, Playlists }
+enum class SearchTab { Songs, Artists, Albums, Playlists, YouTube }
 
 /** What the screen body shows: history and trending, live suggestions, or results. */
 enum class SearchMode { Idle, Suggestions, Results }
@@ -34,12 +36,16 @@ data class SearchUiState(
     val isSearching: Boolean = false,
     val results: SearchResults? = null,
     val tab: SearchTab = SearchTab.Songs,
+    /** YouTube results for [query]; null until loaded. Loaded only when the YouTube tab is open. */
+    val youTube: Outcome<List<YouTubeVideo>>? = null,
+    val isLoadingYouTube: Boolean = false,
 )
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val catalog: CatalogRepository,
     private val history: SearchHistoryRepository,
+    private val youTube: YouTubeRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SearchUiState())
@@ -48,6 +54,7 @@ class SearchViewModel @Inject constructor(
     /** Raw text typed so far; drives the debounced suggestions pipeline. */
     private val typedText = MutableStateFlow("")
     private var searchJob: Job? = null
+    private var youTubeJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -82,9 +89,19 @@ class SearchViewModel @Inject constructor(
         val query = raw.trim()
         if (query.isEmpty()) return
         searchJob?.cancel()
+        youTubeJob?.cancel()
         _uiState.update {
-            it.copy(query = query, mode = SearchMode.Results, isSearching = true, results = null)
+            it.copy(
+                query = query,
+                mode = SearchMode.Results,
+                isSearching = true,
+                results = null,
+                youTube = null,
+                isLoadingYouTube = false,
+            )
         }
+        // A YouTube search costs API quota, so it only runs if that tab is the one being viewed.
+        if (_uiState.value.tab == SearchTab.YouTube) loadYouTube()
         searchJob = viewModelScope.launch {
             history.add(query)
             val results = catalog.search(query)
@@ -96,6 +113,20 @@ class SearchViewModel @Inject constructor(
 
     fun selectTab(tab: SearchTab) {
         _uiState.update { it.copy(tab = tab) }
+        val state = _uiState.value
+        if (tab == SearchTab.YouTube && state.youTube == null && !state.isLoadingYouTube) loadYouTube()
+    }
+
+    /** Searches YouTube for the current query. Also used by the retry button. */
+    fun loadYouTube() {
+        val query = _uiState.value.query.trim()
+        if (query.isEmpty()) return
+        youTubeJob?.cancel()
+        _uiState.update { it.copy(isLoadingYouTube = true, youTube = null) }
+        youTubeJob = viewModelScope.launch {
+            val result = youTube.searchVideos(query)
+            _uiState.update { it.copy(isLoadingYouTube = false, youTube = result) }
+        }
     }
 
     fun removeFromHistory(query: String) {

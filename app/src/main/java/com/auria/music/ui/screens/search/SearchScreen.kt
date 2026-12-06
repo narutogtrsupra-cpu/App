@@ -58,6 +58,8 @@ import com.auria.music.domain.model.Album
 import com.auria.music.domain.model.Artist
 import com.auria.music.domain.model.OnlinePlaylist
 import com.auria.music.domain.model.Track
+import com.auria.music.domain.model.YouTubeVideo
+import com.auria.music.ui.common.formatDuration
 import com.auria.music.ui.common.message
 import com.auria.music.ui.components.AuriaChip
 import com.auria.music.ui.components.EmptyState
@@ -76,6 +78,7 @@ fun SearchScreen(
     onAlbumClick: (Album) -> Unit,
     onPlaylistClick: (OnlinePlaylist) -> Unit,
     onOpenUrl: (String) -> Unit,
+    onPlayYouTube: (YouTubeVideo) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
@@ -132,6 +135,8 @@ fun SearchScreen(
                     state = state,
                     onTabSelected = viewModel::selectTab,
                     onRetry = { viewModel.submit() },
+                    onRetryYouTube = viewModel::loadYouTube,
+                    onPlayYouTube = onPlayYouTube,
                     onPlayTracks = onPlayTracks,
                     onArtistClick = onArtistClick,
                     onAlbumClick = onAlbumClick,
@@ -324,6 +329,8 @@ private fun ResultsContent(
     state: SearchUiState,
     onTabSelected: (SearchTab) -> Unit,
     onRetry: () -> Unit,
+    onRetryYouTube: () -> Unit,
+    onPlayYouTube: (YouTubeVideo) -> Unit,
     onPlayTracks: (List<Track>, Int) -> Unit,
     onArtistClick: (Artist) -> Unit,
     onAlbumClick: (Album) -> Unit,
@@ -344,6 +351,16 @@ private fun ResultsContent(
             }
         }
         Spacer(Modifier.height(Spacing.md))
+
+        if (state.tab == SearchTab.YouTube) {
+            YouTubeResults(
+                state = state,
+                onRetry = onRetryYouTube,
+                onPlay = onPlayYouTube,
+                onOpenUrl = onOpenUrl,
+            )
+            return@Column
+        }
 
         val results = state.results
         if (state.isSearching || results == null) {
@@ -412,7 +429,46 @@ private fun ResultsContent(
                     trailing = { OpenProviderButton(playlist.webUrl, onOpenUrl) },
                 )
             }
+            SearchTab.YouTube -> Unit // handled above, before the Jamendo loading check
         }
+    }
+}
+
+@Composable
+private fun YouTubeResults(
+    state: SearchUiState,
+    onRetry: () -> Unit,
+    onPlay: (YouTubeVideo) -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
+    val outcome = state.youTube
+    if (state.isLoadingYouTube || outcome == null) {
+        Column { repeat(7) { SkeletonTrackRow() } }
+        return
+    }
+    Text(
+        text = stringResource(R.string.youtube_search_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+    )
+    ResultList(
+        outcome = outcome,
+        query = state.query,
+        onRetry = onRetry,
+        key = { it.id },
+    ) { video ->
+        MediaRow(
+            title = video.title,
+            subtitle = if (video.durationMs > 0) {
+                "${video.channelTitle} \u2022 ${formatDuration(video.durationMs)}"
+            } else {
+                video.channelTitle
+            },
+            artworkUrl = video.thumbnailUrl,
+            onClick = { onPlay(video) },
+            trailing = { OpenProviderButton(video.watchUrl, onOpenUrl) },
+        )
     }
 }
 
@@ -452,4 +508,5 @@ private fun SearchTab.labelRes(): Int = when (this) {
     SearchTab.Artists -> R.string.tab_artists
     SearchTab.Albums -> R.string.tab_albums
     SearchTab.Playlists -> R.string.tab_playlists
+    SearchTab.YouTube -> R.string.tab_youtube
 }

@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,7 +53,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.auria.music.R
 import com.auria.music.domain.model.AccountMode
+import com.auria.music.domain.model.SignInResult
 import com.auria.music.domain.model.UserPreferences
+import com.auria.music.ui.account.AuthViewModel
+import com.auria.music.ui.account.messageRes
+import com.auria.music.ui.common.findActivity
 import com.auria.music.ui.components.AccentPicker
 import com.auria.music.ui.components.AuriaLogo
 import com.auria.music.ui.components.PrimaryButton
@@ -78,11 +84,18 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier,
     themeViewModel: ThemeSettingsViewModel = hiltViewModel(),
     onboardingViewModel: OnboardingViewModel = hiltViewModel(),
+    authViewModel: AuthViewModel = hiltViewModel(),
 ) {
     val prefs by themeViewModel.preferences.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(pageCount = { PAGE_COUNT })
     val scope = rememberCoroutineScope()
     var finishing by remember { mutableStateOf(false) }
+    val authState by authViewModel.uiState.collectAsStateWithLifecycle()
+    val activity = LocalContext.current.findActivity()
+    var authMessageRes by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(authViewModel) {
+        authViewModel.messages.collect { authMessageRes = it.messageRes() }
+    }
     val currentPage = pagerState.currentPage
 
     BackHandler(enabled = currentPage > 0) {
@@ -164,20 +177,32 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !finishing,
                 )
-                // Real Google sign-in is added in the authentication phase. Until then this
-                // option is shown but disabled, and says so, instead of pretending to work.
                 SecondaryButton(
                     text = stringResource(R.string.onboarding_google),
-                    onClick = {},
+                    onClick = {
+                        if (!finishing && !authState.busy && activity != null) {
+                            authMessageRes = null
+                            scope.launch {
+                                val result = authViewModel.signIn(activity)
+                                if (result is SignInResult.Success) {
+                                    finishing = true
+                                    onboardingViewModel.finish(AccountMode.Google)
+                                    onFinished()
+                                }
+                            }
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = false,
+                    enabled = !finishing && !authState.busy,
                 )
-                Text(
-                    text = stringResource(R.string.onboarding_google_unavailable),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                authMessageRes?.let { res ->
+                    Text(
+                        text = stringResource(res),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }

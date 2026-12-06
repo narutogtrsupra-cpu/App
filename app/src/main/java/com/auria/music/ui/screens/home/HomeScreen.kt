@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.auria.music.R
 import com.auria.music.domain.model.Artist
 import com.auria.music.domain.model.Track
+import com.auria.music.domain.model.UserProfile
+import com.auria.music.ui.account.AccountAvatar
 import com.auria.music.ui.common.message
 import com.auria.music.ui.components.ArtistCard
 import com.auria.music.ui.components.ErrorState
@@ -47,6 +50,8 @@ private val CarouselSpacing = Arrangement.spacedBy(Spacing.md)
 fun HomeScreen(
     onPlayTracks: (List<Track>, Int) -> Unit,
     onArtistClick: (Artist) -> Unit,
+    profile: UserProfile?,
+    onAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -56,6 +61,8 @@ fun HomeScreen(
         onRetry = viewModel::load,
         onPlayTracks = onPlayTracks,
         onArtistClick = onArtistClick,
+        profile = profile,
+        onAccountClick = onAccountClick,
         modifier = modifier,
     )
 }
@@ -66,6 +73,8 @@ private fun HomeContent(
     onRetry: () -> Unit,
     onPlayTracks: (List<Track>, Int) -> Unit,
     onArtistClick: (Artist) -> Unit,
+    profile: UserProfile?,
+    onAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val error = state.error
@@ -90,7 +99,7 @@ private fun HomeContent(
         contentPadding = PaddingValues(top = Spacing.lg, bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
-        item(key = "greeting") { Greeting() }
+        item(key = "greeting") { Greeting(profile = profile, onAccountClick = onAccountClick) }
 
         if (state.isLoading) {
             item(key = "skeleton_carousel_1") { CarouselSkeleton() }
@@ -155,7 +164,7 @@ private fun HomeContent(
 }
 
 @Composable
-private fun Greeting() {
+private fun Greeting(profile: UserProfile?, onAccountClick: () -> Unit) {
     // Computed once per composition entry; a stale greeting after midnight is harmless.
     val greetingRes = remember {
         when (LocalTime.now().hour) {
@@ -164,18 +173,26 @@ private fun Greeting() {
             else -> R.string.greeting_evening
         }
     }
-    Column(modifier = Modifier.padding(horizontal = Spacing.lg)) {
-        Text(
-            text = stringResource(greetingRes),
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(Spacing.xs))
-        Text(
-            text = stringResource(R.string.greeting_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Spacing.lg, end = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(greetingRes),
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(Modifier.height(Spacing.xs))
+            Text(
+                text = stringResource(R.string.greeting_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        AccountAvatar(profile = profile, onClick = onAccountClick)
     }
 }
 

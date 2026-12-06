@@ -1,0 +1,19 @@
+package com.auria.music.ui.account
+
+import androidx.annotation.StringRes
+import com.auria.music.R
+
+@StringRes
+fun AuthMessage.messageRes(): Int = when (this) {
+    AuthMessage.SignInCancelled -> R.string.auth_sign_in_cancelled
+    AuthMessage.NoGoogleAccount -> R.string.auth_no_account
+    AuthMessage.SignInFailed -> R.string.auth_sign_in_failed
+    AuthMessage.GoogleNotConfigured -> R.string.auth_not_configured
+    AuthMessage.SignedOut -> R.string.auth_signed_out
+    AuthMessage.YouTubeConnected -> R.string.youtube_connected
+    AuthMessage.YouTubeDenied -> R.string.youtube_denied
+    AuthMessage.YouTubeFailed -> R.string.youtube_failed
+    AuthMessage.YouTubeNoChannel -> R.string.youtube_no_channel
+    AuthMessage.YouTubeDisconnected -> R.string.youtube_disconnected
+    AuthMessage.NoInternet -> R.string.error_no_internet
+}

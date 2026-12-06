@@ -53,7 +53,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.activity.result.IntentSenderRequest
 import com.auria.music.R
+import com.auria.music.domain.model.YouTubeVideo
+import com.auria.music.ui.account.AccountSheet
+import com.auria.music.ui.account.AuthViewModel
+import com.auria.music.ui.account.messageRes
+import com.auria.music.ui.common.findActivity
+import com.auria.music.ui.youtube.YouTubePlayerDialog
 import com.auria.music.domain.model.PlaybackError
 import com.auria.music.ui.player.FullPlayerScreen
 import com.auria.music.ui.player.MiniPlayerSlot
@@ -79,11 +86,16 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainScreen(
     playerViewModel: PlayerViewModel = hiltViewModel(),
+    authViewModel: AuthViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var playerExpanded by rememberSaveable { mutableStateOf(false) }
+    var showAccountSheet by rememberSaveable { mutableStateOf(false) }
+    // The YouTube video being shown in the embedded player (id and title survive rotation).
+    var youTubeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var youTubeTitle by rememberSaveable { mutableStateOf("") }
 
     val uriHandler = LocalUriHandler.current
     val artistSoon = stringResource(R.string.msg_artist_soon)
@@ -103,6 +115,28 @@ fun MainScreen(
         } catch (e: Exception) {
             showMessage(openFailed)
         }
+    }
+
+    // Google account: notices, and the consent screen Google asks us to show for YouTube access.
+    val authState by authViewModel.uiState.collectAsStateWithLifecycle()
+    val activity = LocalContext.current.findActivity()
+    val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+        authViewModel.onConsentResult(it.resultCode, it.data)
+    }
+    val authMessages = authViewModel.messages
+    val consentRequests = authViewModel.consentRequests
+    val resources = LocalContext.current.resources
+    LaunchedEffect(authViewModel) {
+        authMessages.collect { showMessage(resources.getString(it.messageRes())) }
+    }
+    LaunchedEffect(authViewModel) {
+        consentRequests.collect { consentLauncher.launch(IntentSenderRequest.Builder(it).build()) }
+    }
+
+    fun playYouTube(video: YouTubeVideo) {
+        playerViewModel.pause() // YouTube plays in its own player; stop Auria's audio first
+        youTubeTitle = video.title
+        youTubeId = video.id
     }
 
     BackHandler(enabled = playerExpanded) { playerExpanded = false }
@@ -174,6 +208,8 @@ fun MainScreen(
                     HomeScreen(
                         onPlayTracks = playerViewModel::playTracks,
                         onArtistClick = { showMessage(artistSoon) },
+                        profile = authState.profile,
+                        onAccountClick = { showAccountSheet = true },
                     )
                 }
                 composable(MainDestination.Search.route) {
@@ -183,6 +219,7 @@ fun MainScreen(
                         onAlbumClick = { showMessage(detailsSoon) },
                         onPlaylistClick = { showMessage(detailsSoon) },
                         onOpenUrl = ::openUrl,
+                        onPlayYouTube = ::playYouTube,
                     )
                 }
                 composable(MainDestination.Explore.route) {
@@ -228,6 +265,28 @@ fun MainScreen(
             FullPlayerScreen(
                 viewModel = playerViewModel,
                 onCollapse = { playerExpanded = false },
+                onOpenUrl = ::openUrl,
+            )
+        }
+
+        if (showAccountSheet) {
+            AccountSheet(
+                state = authState,
+                onDismiss = { showAccountSheet = false },
+                onSignIn = {
+                    if (activity != null) scope.launch { authViewModel.signIn(activity) }
+                },
+                onSignOut = authViewModel::signOut,
+                onConnectYouTube = authViewModel::connectYouTube,
+                onDisconnectYouTube = authViewModel::disconnectYouTube,
+            )
+        }
+
+        youTubeId?.let { id ->
+            YouTubePlayerDialog(
+                videoId = id,
+                title = youTubeTitle,
+                onDismiss = { youTubeId = null },
                 onOpenUrl = ::openUrl,
             )
         }

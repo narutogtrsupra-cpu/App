@@ -41,6 +41,10 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.edit { it[ACCENT] = name }
     }
 
+    override suspend fun setAccountMode(mode: AccountMode) {
+        dataStore.edit { it[ACCOUNT_MODE] = mode.name }
+    }
+
     override suspend fun completeOnboarding(accountMode: AccountMode) {
         dataStore.edit {
             it[ONBOARDING_DONE] = true

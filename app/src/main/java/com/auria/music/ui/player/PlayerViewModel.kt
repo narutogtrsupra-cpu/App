@@ -24,6 +24,7 @@ class PlayerViewModel @Inject constructor(
     val sleepRemainingMs: StateFlow<Long?> = sleepTimer.remainingMs
 
     fun playTracks(tracks: List<Track>, startIndex: Int) = controller.playQueue(tracks, startIndex)
+    fun pause() = controller.pause()
     fun togglePlayPause() = controller.togglePlayPause()
     fun next() = controller.next()
     fun previous() = controller.previous()

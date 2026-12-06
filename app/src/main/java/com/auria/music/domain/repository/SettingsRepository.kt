@@ -13,6 +13,8 @@ interface SettingsRepository {
     suspend fun setAmoled(enabled: Boolean)
     suspend fun setAccent(name: String)
 
+    suspend fun setAccountMode(mode: AccountMode)
+
     /** Marks onboarding as done and records how the user chose to continue. */
     suspend fun completeOnboarding(accountMode: AccountMode)
 }
