@@ -42,20 +42,22 @@ jobs:
         with:
           packages: "platform-tools"
 
-      # The package name for API 37 is not guaranteed, so list what exists and try the likely names.
-      # If none installs, the Android Gradle Plugin downloads compileSdk 37 itself (licences are accepted above).
+      # Best effort: install the API 37 platform if sdkmanager knows it under a likely name. The Android
+      # Gradle Plugin downloads the exact compileSdk it needs anyway (licences were accepted above), so a
+      # miss here is only a warning. The list is printed so the real package names are visible in the log.
       - name: Install Android SDK Platform 37
         run: |
-          echo "Platforms offered by sdkmanager:"
-          sdkmanager --list 2>/dev/null | grep -E "platforms;android-(3[6-9]|[4-9][0-9])" | sort -u || true
-          for pkg in "platforms;android-37" "platforms;android-37.0"; do
-            if sdkmanager --list 2>/dev/null | grep -q "^ *$pkg "; then
+          sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt" 2>&1 || true
+          echo "Platform packages 36 and newer offered by sdkmanager:"
+          grep -E "platforms;android-(3[6-9]|[4-9][0-9])" "$RUNNER_TEMP/sdk-list.txt" | sort -u || echo "(none listed)"
+          for pkg in "platforms;android-37.1" "platforms;android-37.0" "platforms;android-37"; do
+            if grep -q "^ *$pkg " "$RUNNER_TEMP/sdk-list.txt"; then
               echo "Installing $pkg"
-              yes | sdkmanager "$pkg"
+              sdkmanager --install "$pkg"
               exit 0
             fi
           done
-          echo "::warning::No platforms;android-37 package found by sdkmanager; Gradle will try to download compileSdk 37 itself."
+          echo "::warning::No API 37 platform package found by sdkmanager; Gradle will download compileSdk itself."
 
       # Caches Gradle downloads and build outputs, and refuses a tampered Gradle wrapper jar.
       - name: Set up Gradle (cache)

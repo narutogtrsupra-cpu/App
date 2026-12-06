@@ -27,8 +27,12 @@ val hasReleaseKeystore = keystoreProps.getProperty("storeFile").orEmpty().isNotB
 
 android {
     namespace = "com.auria.music"
+    // Compose 1.13 (from the Compose BOM) requires compiling against API 37.1 or newer. This only
+    // raises the API used for compiling; targetSdk and minSdk are unchanged.
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
@@ -94,8 +98,9 @@ android {
 }
 
 ksp {
-    // Room exports its schema so migrations can be tested later.
-    arg("room.schemaDirectory", "$projectDir/schemas")
+    // Room exports its schema so migrations can be tested later. The KSP argument is
+    // "room.schemaLocation" ("room.schemaDirectory" is not a Room option and was ignored).
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
