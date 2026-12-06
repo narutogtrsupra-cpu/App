@@ -26,8 +26,9 @@ class ThemeSettingsViewModelTest {
     @Test fun settingsActionsReachTheRepository() = runTest {
         val repo = FakeSettingsRepository()
         val vm = ThemeSettingsViewModel(repo)
-        // The state is shared with WhileSubscribed, so something must be collecting it.
-        backgroundScope.launch { vm.preferences.collect() }
+        // The state is shared with WhileSubscribed, so something must be collecting it. An unconfined
+        // dispatcher makes the collection start immediately instead of waiting for the test to yield.
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.preferences.collect() }
 
         vm.setThemeMode(ThemeMode.Light)
         vm.setAmoled(false)
