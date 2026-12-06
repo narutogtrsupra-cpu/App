@@ -2,7 +2,9 @@
 
 A premium Android music app built with Kotlin, Jetpack Compose, Media3, Room, DataStore and Hilt.
 
-Status: **Phase 16 of 16 (release preparation)**. See `docs/RELEASE.md` to build a signed APK and `docs/TESTING.md` for tests. See the phase plan in the project discussion.
+Status: all 16 planned phases are committed. Nothing has been confirmed as a finished release yet: a first successful cloud build, device testing and a signed release APK are still to be done by the owner.
+
+Docs: [`docs/CLOUD_BUILD.md`](docs/CLOUD_BUILD.md) (build in GitHub Actions, from a phone), [`docs/RELEASE.md`](docs/RELEASE.md) (build and sign on a computer), [`docs/TESTING.md`](docs/TESTING.md), [`docs/GOOGLE_SETUP.md`](docs/GOOGLE_SETUP.md), [`docs/OFFLINE_AND_LICENSING.md`](docs/OFFLINE_AND_LICENSING.md).
 
 ## Requirements
 
@@ -18,6 +20,11 @@ Status: **Phase 16 of 16 (release preparation)**. See `docs/RELEASE.md` to build
    Keys are optional until the phase that uses them. The app shows a
    "not configured" state when a key is missing.
 3. Run the `app` configuration on a device or emulator (Android 8.0 / API 26 or newer).
+
+## Building without a computer
+
+The workflow `.github/workflows/android-build.yml` runs unit tests and builds the APK on GitHub's servers.
+See [`docs/CLOUD_BUILD.md`](docs/CLOUD_BUILD.md) for how to start it and download the APK from a phone.
 
 ## Modules and layout
 

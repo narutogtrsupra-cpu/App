@@ -1,0 +1,208 @@
+name: Android build
+
+# Runs on every push to main, on pull requests, and on demand (Actions tab > Android build > Run workflow).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      build_release:
+        description: "Also build the release APK (runs R8 shrinking and lint; signed only if signing secrets exist)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# A newer run on the same branch cancels the older one.
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Installs the SDK command-line tools and accepts the licences. Build-tools are
+      # downloaded by the Android Gradle Plugin itself, at the version it needs.
+      - name: Set up Android SDK (Platform 37)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37"
+
+      # Caches Gradle downloads and build outputs, and refuses a tampered Gradle wrapper jar.
+      - name: Set up Gradle (cache)
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+
+      # API keys are optional. Secrets are not available to pull requests from forks, and this
+      # step is skipped for pull requests entirely. Values are passed through the environment,
+      # never pasted into the script, and GitHub masks them in logs.
+      # NOTE: keys are compiled into the APK, and artifacts of a public repository can be
+      # downloaded by any signed-in GitHub user. See docs/CLOUD_BUILD.md.
+      - name: Write local.properties from secrets
+        if: github.event_name != 'pull_request'
+        env:
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          {
+            printf 'JAMENDO_CLIENT_ID=%s\n' "$JAMENDO_CLIENT_ID"
+            printf 'YOUTUBE_API_KEY=%s\n' "$YOUTUBE_API_KEY"
+            printf 'GOOGLE_WEB_CLIENT_ID=%s\n' "$GOOGLE_WEB_CLIENT_ID"
+          } > local.properties
+          for name in JAMENDO_CLIENT_ID YOUTUBE_API_KEY GOOGLE_WEB_CLIENT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::notice::Secret $name is not set; the matching feature will show 'not configured' in this build."
+            fi
+          done
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # ---------- Debug APK (installable; signed with a throw-away debug key made on the runner) ----------
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Verify debug APK signature
+        id: verify_debug
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee verify-debug.txt
+          {
+            echo "### Debug APK"
+            echo "File: \`$(basename "$APK")\` ($(du -h "$APK" | cut -f1))"
+            echo "Signature check (apksigner verify): **passed** with a temporary debug key, different on every run."
+            echo '```'
+            grep -E "Verified using|certificate (DN|SHA-256|SHA-1)" verify-debug.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: auria-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      # ---------- Release APK ----------
+      - name: Prepare release signing (only if all four secrets exist)
+        id: signing
+        if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.build_release)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release signing secrets are not all set. The release APK will be built unsigned for checking only, and not uploaded."
+            exit 0
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          {
+            printf 'storeFile=%s\n' "$KEYSTORE_PATH"
+            printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } > keystore.properties
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          echo "keystore=$KEYSTORE_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Build release APK
+        id: release
+        if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.build_release)
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Verify release APK signature
+        id: verify_release
+        if: steps.release.outcome == 'success' && steps.signing.outputs.enabled == 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::Expected $APK was not produced (the build stayed unsigned?)."
+            ls -la app/build/outputs/apk/release/ || true
+            exit 1
+          fi
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee verify-release.txt
+          # The APK must be signed by the key in the keystore: compare SHA-256 fingerprints.
+          APK_SHA256=$(grep -m1 "certificate SHA-256 digest" verify-release.txt | sed 's/.*: //' | tr -d ': ' | tr 'A-F' 'a-f')
+          KEY_SHA256=$(keytool -list -v -keystore "${{ steps.signing.outputs.keystore }}" -alias "$KEY_ALIAS" -storepass:env KEYSTORE_PASSWORD \
+            | grep -m1 "SHA256:" | sed 's/.*SHA256: *//' | tr -d ': ' | tr 'A-F' 'a-f')
+          if [ -z "$APK_SHA256" ] || [ "$APK_SHA256" != "$KEY_SHA256" ]; then
+            echo "::error::The APK certificate does not match the keystore certificate."
+            exit 1
+          fi
+          {
+            echo "### Release APK"
+            echo "File: \`app-release.apk\` ($(du -h "$APK" | cut -f1))"
+            echo "Signature check (apksigner verify): **passed**, and the certificate matches your keystore."
+            echo '```'
+            grep -E "Verified using|certificate (DN|SHA-256|SHA-1)" verify-release.txt || true
+            echo '```'
+            echo "Register the SHA-1 above with Google Cloud for Google sign-in (see docs/RELEASE.md, Part 6)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed release APK
+        if: steps.verify_release.outcome == 'success'
+        uses: actions/upload-artifact@v5
+        with:
+          name: auria-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Note about unsigned release build
+        if: steps.release.outcome == 'success' && steps.signing.outputs.enabled != 'true'
+        run: |
+          {
+            echo "### Release APK"
+            echo "The release build (R8 shrinking and lint) **compiled**, but it is **unsigned** because the signing secrets are not set, so it was not uploaded. See docs/CLOUD_BUILD.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Never leave key material on the runner, even if an earlier step failed.
+      - name: Remove signing files
+        if: always()
+        run: |
+          rm -f keystore.properties local.properties "$RUNNER_TEMP/release.jks"
+
+      - name: Upload R8 mapping file (needed to read release crash traces)
+        if: steps.verify_release.outcome == 'success'
+        uses: actions/upload-artifact@v5
+        with:
+          name: auria-release-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: warn
+          retention-days: 14
