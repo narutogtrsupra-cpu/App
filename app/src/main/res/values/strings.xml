@@ -177,8 +177,8 @@
     <string name="youtube_player_note">Official YouTube player. Not part of the Auria queue, and it stops when you leave the app.</string>
     <string name="youtube_player_failed">The player could not load. Check your connection, or open the video in YouTube.</string>
     <string name="youtube_player_heading">Playing from YouTube</string>
-    <string name="cd_expand_player">Expand player</string>
-    <string name="cd_collapse_player">Shrink player</string>
+    <string name="cd_yt_expand">Expand player</string>
+    <string name="cd_yt_collapse">Shrink player</string>
     <string name="youtube_fail_invalid">This video link is not valid.</string>
     <string name="youtube_fail_player">The YouTube player reported an error. Try again, or open the video in YouTube.</string>
     <string name="youtube_fail_unavailable">This video is unavailable. It may have been removed or made private.</string>

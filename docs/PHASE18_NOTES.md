@@ -48,3 +48,78 @@
 
 No signing files, keys or secrets were added to the repository or changed, and the release signing workflow
 is untouched.
+
+---
+
+# Phase 18.1: YouTube connection state and player screen
+
+There is no separate technical-audit file in the repository (the earlier audit was delivered in the
+conversation), so the findings are recorded here.
+
+## Bug 1: "Could not connect" after Google reported success
+
+**Root cause (from the code).** `AuthViewModel.loadChannel` ran the optional YouTube channel lookup right after
+Google granted access and mapped *every* failure of that lookup to one message, "Could not connect YouTube".
+Nothing about the successful authorization was saved first, so authorization success and an optional API call were
+treated as one operation. Any lookup failure (YouTube Data API not enabled, a key restriction, an HTTP 401/403, no
+network) therefore looked like a failed connection, and the real reason was discarded.
+In addition the channel call also sent the app's API key even though the user's OAuth token already authorizes it,
+so a missing, wrong or restricted key could break a call that does not need a key.
+
+**What I could not determine from here:** which of those lookup failures happened on your phone. The new
+behaviour shows the specific reason instead of hiding it.
+
+**Fix.**
+- `YouTubeConnectionManager` (new, UI-free): authorization success is saved first (`markYouTubeAuthorized`); the
+  channel lookup is a separate step. A failed lookup leaves the connection **Connected** with a saved problem
+  (no internet, API not enabled, key problem, quota, other) and a Retry button.
+- Only a rejected token (401: expired or revoked) or a missing permission (403 insufficient scope) clears the
+  connection, with its own message asking to connect again.
+- `classifyYouTubeError` now also recognises `Unauthorized` and `PermissionDenied`.
+- Requests that carry an OAuth `Authorization` header no longer add the API key.
+- Network errors while asking Google for access are reported as "no internet", not a generic failure.
+- State is persisted (`youtube_authorized`, optional channel name/photo, optional problem name) and rebuilt on
+  restart by `Preferences.toYouTubeConnection()`. Access tokens, refresh tokens and API keys are never stored or
+  logged; the token is used for one request in memory.
+- The account panel shows: Connect, "Connecting..." progress, Connected (channel or "YouTube connected"), a
+  problem line with Retry, "Checking YouTube..." progress, and Disconnect.
+
+## Bug 2: tiny YouTube window
+
+**Root cause.** `YouTubePlayerDialog` was a small dialog containing only a bare embed in a WebView: a title and an
+"Open in YouTube" link, no channel, thumbnail, loading state, error state or expand control. Errors the player
+reports (removed, private, region-blocked) were invisible because the page was loaded as a plain embed URL, so
+the app could not hear the player.
+
+**Fix.** The player now uses YouTube's official **IFrame Player API** (documented, supported) in a full-width 16:9
+area, with Auria's own: heading, thumbnail while loading, spinner, title and channel, an expand/shrink toggle
+(the dialog fills the screen), and Open in YouTube. The player's own controls are YouTube's. The IFrame API's
+error codes are mapped (2 invalid, 5 player error, 100 unavailable/private/removed, 101/150 embedding or region
+restriction, 153 missing referrer) to clear messages; retry is offered where it can help; a 20-second timeout and
+page-load failure are handled. The screen states that the video is not part of the Auria queue and stops when you
+leave the app, so it is never presented as local/Jamendo playback. No streams are extracted, no ads are bypassed
+and no unofficial API is used. The native YouTube fullscreen button is turned off (`fs=0`) because Auria's expand
+control replaces it.
+
+## Files changed
+`domain/common/Outcome.kt`, `domain/model/Account.kt`, `domain/repository/AccountRepository.kt`,
+`domain/youtube/YouTubeConnectionManager.kt` (new), `data/account/AccountRepositoryImpl.kt`,
+`data/remote/youtube/YouTubeErrors.kt`, `di/NetworkModule.kt`, `ui/account/{AuthViewModel,AuthMessages,AccountSheet}.kt`,
+`ui/common/ErrorText.kt`, `ui/navigation/MainScreen.kt`, `ui/youtube/YouTubePlayerDialog.kt`,
+`ui/youtube/YouTubePlayerState.kt` (new), `res/values/strings.xml`.
+Not touched: OAuth client IDs, release keystore and signing config, package name, Jamendo playback.
+
+## Tests
+New: `YouTubeConnectionManagerTest` (authorize then restore after restart, lookup failure after successful
+authorization, revoked/expired, missing permission, declined consent, retry, disconnect, old saved state),
+`YouTubePlayerStateTest` (loading, ready, error codes, unavailable, timeout, retry, HTML safety),
+extra cases in `YouTubeErrorsTest`. Results are the GitHub Actions run for the commit reported in the final
+message.
+
+## Remaining limitations (need a real device)
+- Whether the YouTube Data API is enabled for your Cloud project, and why the lookup failed on your phone, can
+  only be seen by connecting again: the panel now names the reason.
+- The IFrame Player inside a WebView with the app package as base URL is the documented approach, but only a real
+  device shows whether a given video plays, including error 153 behaviour and ads.
+- Expand makes the dialog full-screen; it does not rotate the screen to landscape.
+- YouTube items are still not in the queue, favourites or background playback (by design and by YouTube's terms).

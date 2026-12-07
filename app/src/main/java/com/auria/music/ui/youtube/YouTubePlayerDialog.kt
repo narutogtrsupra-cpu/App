@@ -187,7 +187,7 @@ fun YouTubePlayerDialog(
                         Icon(
                             imageVector = if (expanded) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
                             contentDescription = stringResource(
-                                if (expanded) R.string.cd_collapse_player else R.string.cd_expand_player,
+                                if (expanded) R.string.cd_yt_collapse else R.string.cd_yt_expand,
                             ),
                         )
                     }
