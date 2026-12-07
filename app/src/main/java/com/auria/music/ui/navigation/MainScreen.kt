@@ -121,6 +121,8 @@ fun MainScreen(
     // The YouTube video being shown in the embedded player (id and title survive rotation).
     var youTubeId by rememberSaveable { mutableStateOf<String?>(null) }
     var youTubeTitle by rememberSaveable { mutableStateOf("") }
+    var youTubeChannel by rememberSaveable { mutableStateOf<String?>(null) }
+    var youTubeThumb by rememberSaveable { mutableStateOf<String?>(null) }
     // The song whose actions sheet (like, add to playlist) is open.
     var actionTrack by remember { mutableStateOf<Track?>(null) }
 
@@ -170,6 +172,8 @@ fun MainScreen(
     fun playYouTube(video: YouTubeVideo) {
         playerViewModel.pause() // YouTube plays in its own player; stop Auria's audio first
         youTubeTitle = video.title
+        youTubeChannel = video.channelTitle
+        youTubeThumb = video.thumbnailUrl
         youTubeId = video.id
     }
 
@@ -348,6 +352,8 @@ fun MainScreen(
             YouTubePlayerDialog(
                 videoId = id,
                 title = youTubeTitle,
+                channelTitle = youTubeChannel,
+                thumbnailUrl = youTubeThumb,
                 onDismiss = { youTubeId = null },
                 onOpenUrl = ::openUrl,
             )

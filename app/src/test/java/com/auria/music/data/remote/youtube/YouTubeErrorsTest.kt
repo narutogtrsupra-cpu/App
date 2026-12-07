@@ -49,4 +49,16 @@ class YouTubeErrorsTest {
             classifyYouTubeError(403, body("quotaExceeded", "api key not valid")),
         )
     }
+
+    @Test fun rejectedTokenIsUnauthorized() {
+        val json = """{"error":{"code":401,"message":"Invalid Credentials","errors":[{"reason":"authError"}]}}"""
+        assertEquals(AppError.Unauthorized, classifyYouTubeError(401, json))
+        assertEquals(AppError.Unauthorized, classifyYouTubeError(401, ""))
+    }
+
+    @Test fun missingScopeIsPermissionDenied() {
+        val json = """{"error":{"code":403,"message":"Request had insufficient authentication scopes.",
+            "errors":[{"reason":"insufficientPermissions"}],"details":[{"reason":"ACCESS_TOKEN_SCOPE_INSUFFICIENT"}]}}"""
+        assertEquals(AppError.PermissionDenied, classifyYouTubeError(403, json))
+    }
 }

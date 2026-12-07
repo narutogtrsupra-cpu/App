@@ -76,7 +76,11 @@ private class YouTubeParamsInterceptor(
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val builder = chain.request().newBuilder()
-        if (BuildConfig.YOUTUBE_API_KEY.isNotBlank()) {
+        // Requests made with the user's OAuth token (their own channel) are authorised by that token alone.
+        // Adding the app's API key as well would only let a wrong, restricted or missing key break a call that
+        // does not need it, so the key is added to anonymous requests (search) only.
+        val usesOAuthToken = chain.request().header("Authorization") != null
+        if (BuildConfig.YOUTUBE_API_KEY.isNotBlank() && !usesOAuthToken) {
             val url = chain.request().url.newBuilder()
                 .addQueryParameter("key", BuildConfig.YOUTUBE_API_KEY)
                 .build()

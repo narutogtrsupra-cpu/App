@@ -15,6 +15,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.ClearCredentialException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -26,12 +27,15 @@ import com.auria.music.domain.model.SignInResult
 import com.auria.music.domain.model.UserProfile
 import com.auria.music.domain.model.YouTubeAccess
 import com.auria.music.domain.model.YouTubeChannel
+import com.auria.music.domain.model.YouTubeConnection
+import com.auria.music.domain.model.YouTubeProblem
 import com.auria.music.domain.repository.AccountRepository
 import com.auria.music.domain.repository.SettingsRepository
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -56,6 +60,23 @@ import kotlinx.coroutines.flow.map
  * - The YouTube access token (valid about one hour) is never stored. It is requested when needed;
  *   Google returns it silently once the user has granted access, so no refresh token is kept either.
  */
+// Keys of the saved YouTube connection. No tokens are ever stored, only these flags and the channel's public name.
+internal val CHANNEL_TITLE = stringPreferencesKey("youtube_channel_title")
+internal val CHANNEL_THUMB = stringPreferencesKey("youtube_channel_thumb")
+internal val YT_AUTHORIZED = booleanPreferencesKey("youtube_authorized")
+internal val YT_PROBLEM = stringPreferencesKey("youtube_problem")
+
+/** Rebuilds the saved YouTube connection after an app restart. */
+internal fun Preferences.toYouTubeConnection(): YouTubeConnection {
+    val title = this[CHANNEL_TITLE]
+    // A channel saved by an earlier version implies access was granted.
+    if (this[YT_AUTHORIZED] != true && title == null) return YouTubeConnection.Disconnected
+    return YouTubeConnection.Connected(
+        channel = title?.let { YouTubeChannel(title = it, thumbnailUrl = this[CHANNEL_THUMB]) },
+        problem = this[YT_PROBLEM]?.let { name -> YouTubeProblem.entries.firstOrNull { it.name == name } },
+    )
+}
+
 @Singleton
 class AccountRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -75,10 +96,7 @@ class AccountRepositoryImpl @Inject constructor(
         UserProfile(email = email, displayName = prefs[NAME] ?: email, photoUrl = prefs[PHOTO])
     }
 
-    override val youTubeChannel: Flow<YouTubeChannel?> = prefsFlow.map { prefs ->
-        val title = prefs[CHANNEL_TITLE] ?: return@map null
-        YouTubeChannel(title = title, thumbnailUrl = prefs[CHANNEL_THUMB])
-    }
+    override val youTubeConnection: Flow<YouTubeConnection> = prefsFlow.map { it.toYouTubeConnection() }
 
     override fun diagnostics(): SignInDiagnostics = SignInDiagnostics(
         packageName = context.packageName,
@@ -140,7 +158,7 @@ class AccountRepositoryImpl @Inject constructor(
             // The local data is still cleared below, so the app really is signed out.
         }
         dataStore.edit { prefs ->
-            listOf(EMAIL, NAME, PHOTO, CHANNEL_TITLE, CHANNEL_THUMB).forEach { prefs.remove(it) }
+            listOf(EMAIL, NAME, PHOTO, CHANNEL_TITLE, CHANNEL_THUMB, YT_AUTHORIZED, YT_PROBLEM).forEach { prefs.remove(it) }
         }
         settings.setAccountMode(AccountMode.Guest)
     }
@@ -151,17 +169,35 @@ class AccountRepositoryImpl @Inject constructor(
         prefsFlow.first()[EMAIL]?.let { builder.setAccount(Account(it, GOOGLE_ACCOUNT_TYPE)) }
         Identity.getAuthorizationClient(context).authorize(builder.build()).await().toAccess()
     } catch (e: ApiException) {
-        YouTubeAccess.Failed
+        e.toYouTubeFailure()
     }
 
     override suspend fun completeYouTubeAccess(data: Intent?): YouTubeAccess = try {
         Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data).toAccess()
     } catch (e: ApiException) {
-        YouTubeAccess.Failed
+        e.toYouTubeFailure()
+    }
+
+    private fun ApiException.toYouTubeFailure(): YouTubeAccess =
+        if (statusCode == CommonStatusCodes.NETWORK_ERROR) YouTubeAccess.NoInternet else YouTubeAccess.Failed
+
+    override suspend fun markYouTubeAuthorized() {
+        dataStore.edit { prefs -> prefs[YT_AUTHORIZED] = true }
+    }
+
+    override suspend fun setYouTubeChannelUnavailable(problem: YouTubeProblem?) {
+        dataStore.edit { prefs ->
+            prefs[YT_AUTHORIZED] = true
+            prefs.remove(CHANNEL_TITLE)
+            prefs.remove(CHANNEL_THUMB)
+            if (problem != null) prefs[YT_PROBLEM] = problem.name else prefs.remove(YT_PROBLEM)
+        }
     }
 
     override suspend fun saveYouTubeChannel(channel: YouTubeChannel) {
         dataStore.edit { prefs ->
+            prefs[YT_AUTHORIZED] = true
+            prefs.remove(YT_PROBLEM)
             prefs[CHANNEL_TITLE] = channel.title
             val thumb = channel.thumbnailUrl
             if (thumb != null) prefs[CHANNEL_THUMB] = thumb else prefs.remove(CHANNEL_THUMB)
@@ -172,6 +208,8 @@ class AccountRepositoryImpl @Inject constructor(
         dataStore.edit { prefs ->
             prefs.remove(CHANNEL_TITLE)
             prefs.remove(CHANNEL_THUMB)
+            prefs.remove(YT_AUTHORIZED)
+            prefs.remove(YT_PROBLEM)
         }
     }
 
@@ -181,6 +219,8 @@ class AccountRepositoryImpl @Inject constructor(
             if (prefs[EMAIL] != profile.email) {
                 prefs.remove(CHANNEL_TITLE)
                 prefs.remove(CHANNEL_THUMB)
+                prefs.remove(YT_AUTHORIZED)
+                prefs.remove(YT_PROBLEM)
             }
             prefs[EMAIL] = profile.email
             prefs[NAME] = profile.displayName
@@ -210,7 +250,5 @@ class AccountRepositoryImpl @Inject constructor(
         val EMAIL = stringPreferencesKey("google_email")
         val NAME = stringPreferencesKey("google_name")
         val PHOTO = stringPreferencesKey("google_photo")
-        val CHANNEL_TITLE = stringPreferencesKey("youtube_channel_title")
-        val CHANNEL_THUMB = stringPreferencesKey("youtube_channel_thumb")
     }
 }

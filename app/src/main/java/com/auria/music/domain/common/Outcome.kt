@@ -17,6 +17,12 @@ sealed interface AppError {
     /** Google blocked the request because of the key's restrictions (wrong package, SHA-1 or API list). */
     data class KeyRestricted(val keyName: String) : AppError
 
+    /** Google rejected the OAuth access token: it expired or the user revoked access. */
+    data object Unauthorized : AppError
+
+    /** The token is valid but was not granted the permission (scope) the request needs. */
+    data object PermissionDenied : AppError
+
     /** The daily YouTube API quota is used up; it resets at midnight Pacific time. */
     data object QuotaExceeded : AppError
 

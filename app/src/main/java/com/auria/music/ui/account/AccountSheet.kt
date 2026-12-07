@@ -25,6 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.text.selection.SelectionContainer
 import com.auria.music.domain.model.SignInDiagnostics
+import com.auria.music.domain.model.YouTubeConnection
+import com.auria.music.domain.model.YouTubeProblem
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -109,39 +112,64 @@ fun AccountSheet(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                val channel = state.youTubeChannel
-                if (channel == null) {
-                    Text(
-                        text = stringResource(R.string.youtube_connect_message),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    SecondaryButton(
-                        text = stringResource(R.string.youtube_connect),
-                        onClick = onConnectYouTube,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !state.busy,
-                    )
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ArtistImage(url = channel.thumbnailUrl, modifier = Modifier.size(40.dp))
-                        Spacer(Modifier.width(Spacing.md))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = channel.title,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = stringResource(R.string.youtube_connected_label),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                when (val connection = state.youTube) {
+                    YouTubeConnection.Disconnected -> {
+                        Text(
+                            text = stringResource(R.string.youtube_connect_message),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (state.busy) {
+                            BusyRow(stringResource(R.string.youtube_connecting))
+                        } else {
+                            SecondaryButton(
+                                text = stringResource(R.string.youtube_connect),
+                                onClick = onConnectYouTube,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        TextButton(onClick = onDisconnectYouTube) {
-                            Text(stringResource(R.string.youtube_disconnect))
+                    }
+                    is YouTubeConnection.Connected -> {
+                        val channel = connection.channel
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (channel != null) {
+                                ArtistImage(url = channel.thumbnailUrl, modifier = Modifier.size(40.dp))
+                                Spacer(Modifier.width(Spacing.md))
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = channel?.title ?: stringResource(R.string.youtube_connected),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = stringResource(R.string.youtube_connected_label),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            TextButton(onClick = onDisconnectYouTube, enabled = !state.busy) {
+                                Text(stringResource(R.string.youtube_disconnect))
+                            }
+                        }
+                        val problem = connection.problem
+                        if (problem != null) {
+                            Text(
+                                text = stringResource(problem.messageRes()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (state.busy) {
+                            BusyRow(stringResource(R.string.youtube_checking))
+                        } else if (problem != null || channel == null) {
+                            SecondaryButton(
+                                text = stringResource(R.string.action_retry),
+                                onClick = onConnectYouTube,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }
@@ -209,4 +237,25 @@ private fun DiagLine(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
+}
+
+@Composable
+private fun BusyRow(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        Spacer(Modifier.width(Spacing.md))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private fun YouTubeProblem.messageRes(): Int = when (this) {
+    YouTubeProblem.NoInternet -> R.string.youtube_problem_network
+    YouTubeProblem.ApiNotEnabled -> R.string.youtube_error_api_disabled
+    YouTubeProblem.KeyProblem -> R.string.youtube_problem_key
+    YouTubeProblem.QuotaExceeded -> R.string.error_quota
+    YouTubeProblem.Other -> R.string.youtube_problem_other
 }

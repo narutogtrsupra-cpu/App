@@ -18,6 +18,9 @@ fun AuthMessage.messageRes(): Int = when (this) {
     AuthMessage.YouTubeDenied -> R.string.youtube_denied
     AuthMessage.YouTubeFailed -> R.string.youtube_failed
     AuthMessage.YouTubeNoChannel -> R.string.youtube_no_channel
+    AuthMessage.YouTubeConnectedUnverified -> R.string.youtube_connected_unverified
+    AuthMessage.YouTubeRevoked -> R.string.youtube_problem_revoked
+    AuthMessage.YouTubePermissionMissing -> R.string.youtube_problem_permission
     AuthMessage.YouTubeDisconnected -> R.string.youtube_disconnected
     AuthMessage.NoInternet -> R.string.error_no_internet
 }

@@ -73,10 +73,25 @@ data class SignInDiagnostics(
 )
 
 /** Outcome of asking Google for permission to read the user's YouTube data. */
+/** Why the optional YouTube channel lookup failed although Google granted access. */
+enum class YouTubeProblem { NoInternet, ApiNotEnabled, KeyProblem, QuotaExceeded, Other }
+
+/**
+ * The saved state of the optional YouTube connection. [Connected] means Google granted read-only access.
+ * Whether Auria could then read the channel is separate: a lookup that fails sets [Connected.problem] and
+ * does not undo the connection.
+ */
+sealed interface YouTubeConnection {
+    data object Disconnected : YouTubeConnection
+    data class Connected(val channel: YouTubeChannel?, val problem: YouTubeProblem? = null) : YouTubeConnection
+}
+
 sealed interface YouTubeAccess {
     /** Permission exists; [token] is a short-lived (about one hour) access token held in memory only. */
     data class Granted(val token: String) : YouTubeAccess
     /** Google needs to show its consent screen first; launch [intentSender]. */
     data class NeedsConsent(val intentSender: IntentSender) : YouTubeAccess
+    /** The device could not reach Google while asking for access. */
+    data object NoInternet : YouTubeAccess
     data object Failed : YouTubeAccess
 }

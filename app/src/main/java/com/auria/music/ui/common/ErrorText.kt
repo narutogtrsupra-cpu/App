@@ -14,6 +14,8 @@ fun AppError.message(): String = stringResource(
             if (keyName == "YOUTUBE_API_KEY") R.string.youtube_error_missing_key else R.string.error_missing_key
         is AppError.InvalidApiKey ->
             if (keyName == "YOUTUBE_API_KEY") R.string.youtube_error_invalid_key else R.string.error_invalid_key
+        AppError.Unauthorized -> R.string.youtube_problem_revoked
+        AppError.PermissionDenied -> R.string.youtube_problem_permission
         is AppError.ApiNotEnabled -> R.string.youtube_error_api_disabled
         is AppError.KeyRestricted -> R.string.youtube_error_key_restricted
         AppError.QuotaExceeded -> R.string.error_quota

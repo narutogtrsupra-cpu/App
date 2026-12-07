@@ -12,6 +12,11 @@ internal fun classifyYouTubeError(httpCode: Int, body: String): AppError {
     return when {
         "quotaexceeded" in text || "dailylimitexceeded" in text || "ratelimitexceeded" in text ->
             AppError.QuotaExceeded
+        "access_token_scope_insufficient" in text || "insufficientpermissions" in text ||
+            "insufficient authentication scopes" in text ->
+            AppError.PermissionDenied
+        httpCode == 401 || "autherror" in text || "invalid credentials" in text || "unauthenticated" in text ->
+            AppError.Unauthorized
         "api_key_invalid" in text || "keyinvalid" in text || "api key not valid" in text ->
             AppError.InvalidApiKey(YOUTUBE_KEY_NAME)
         "api_key_android_app_blocked" in text ||
