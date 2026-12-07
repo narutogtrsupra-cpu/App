@@ -12,6 +12,7 @@ fun AppError.message(): String = stringResource(
         AppError.NoInternet -> R.string.error_no_internet
         is AppError.MissingApiKey ->
             if (keyName == "YOUTUBE_API_KEY") R.string.youtube_error_missing_key else R.string.error_missing_key
+        is AppError.InvalidApiKey -> R.string.error_invalid_key
         AppError.QuotaExceeded -> R.string.error_quota
         is AppError.Api -> R.string.error_api
         is AppError.Unknown -> R.string.error_unknown

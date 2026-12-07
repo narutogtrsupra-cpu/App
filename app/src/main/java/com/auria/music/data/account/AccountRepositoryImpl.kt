@@ -38,6 +38,7 @@ import java.io.IOException
 import java.security.SecureRandom
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -102,10 +103,16 @@ class AccountRepositoryImpl @Inject constructor(
         } catch (e: GetCredentialCancellationException) {
             SignInResult.Cancelled
         } catch (e: NoCredentialException) {
-            SignInResult.NoAccount
+            // Google reports a misconfigured OAuth client the same way as "no account", so look at the message.
+            if (e.looksLikeSetupProblem()) SignInResult.SetupProblem else SignInResult.NoAccount
         } catch (e: GetCredentialException) {
-            SignInResult.Failed
+            if (e.looksLikeSetupProblem()) SignInResult.SetupProblem else SignInResult.Failed
         } catch (e: GoogleIdTokenParsingException) {
+            SignInResult.Failed
+        } catch (e: CancellationException) {
+            throw e // never swallow coroutine cancellation
+        } catch (e: Exception) {
+            // Credential Manager can also throw plain runtime errors on unusual devices; never crash on sign-in.
             SignInResult.Failed
         }
     }
@@ -174,6 +181,11 @@ class AccountRepositoryImpl @Inject constructor(
         }
         val token = accessToken
         return if (token.isNullOrBlank()) YouTubeAccess.Failed else YouTubeAccess.Granted(token)
+    }
+
+    private fun GetCredentialException.looksLikeSetupProblem(): Boolean {
+        val text = message.orEmpty()
+        return text.contains("28444") || text.contains("Developer console is not set up", ignoreCase = true)
     }
 
     private fun newNonce(): String {

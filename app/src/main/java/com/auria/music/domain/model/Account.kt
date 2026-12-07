@@ -33,8 +33,14 @@ sealed interface SignInResult {
     data object Cancelled : SignInResult
     /** No Google account is available on this device. */
     data object NoAccount : SignInResult
-    /** GOOGLE_WEB_CLIENT_ID is missing from local.properties. */
+    /** GOOGLE_WEB_CLIENT_ID was not provided when this build was made. */
     data object NotConfigured : SignInResult
+    /**
+     * Google refused the app's setup: the package name and signing SHA-1 are not registered for the OAuth
+     * client, or the client ID is wrong. Recognised from Google's "[28444] Developer console is not set up
+     * correctly" error, so it is best-effort.
+     */
+    data object SetupProblem : SignInResult
     data object Failed : SignInResult
 }
 

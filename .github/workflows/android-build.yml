@@ -17,6 +17,10 @@ on:
         description: "Also build the release APK (runs R8 shrinking and lint; signed only if signing secrets exist)"
         type: boolean
         default: true
+      require_config:
+        description: "Stop early if JAMENDO_CLIENT_ID or GOOGLE_WEB_CLIENT_ID is missing (recommended for APKs you will install)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -71,28 +75,73 @@ jobs:
         with:
           validate-wrappers: true
 
-      # API keys are optional. Secrets are not available to pull requests from forks, and this
-      # step is skipped for pull requests entirely. Values are passed through the environment,
-      # never pasted into the script, and GitHub masks them in logs.
-      # NOTE: keys are compiled into the APK, and artifacts of a public repository can be
-      # downloaded by any signed-in GitHub user. See docs/CLOUD_BUILD.md.
+      # Keys come from repository secrets. They are cleaned (phone keyboards add spaces, newlines and
+      # quotes), masked in the log, checked for the right shape, and written to local.properties, which
+      # the Gradle build reads and which is deleted at the end of the job. Values are passed through the
+      # environment, never pasted into the script. Secrets are not available to pull requests from forks,
+      # and this step is skipped for pull requests entirely.
+      # NOTE: keys are compiled into the APK, and artifacts of a public repository can be downloaded by any
+      # signed-in GitHub user. See docs/CLOUD_BUILD.md.
       - name: Write local.properties from secrets
         if: github.event_name != 'pull_request'
         env:
           JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          REQUIRE_CONFIG: ${{ github.event_name == 'workflow_dispatch' && inputs.require_config }}
         run: |
+          clean() { printf '%s' "$1" | tr -d '[:space:]"'"'"; }
+          JAMENDO_CLIENT_ID="$(clean "$JAMENDO_CLIENT_ID")"
+          GOOGLE_WEB_CLIENT_ID="$(clean "$GOOGLE_WEB_CLIENT_ID")"
+          YOUTUBE_API_KEY="$(clean "$YOUTUBE_API_KEY")"
+          for v in "$JAMENDO_CLIENT_ID" "$GOOGLE_WEB_CLIENT_ID" "$YOUTUBE_API_KEY"; do
+            if [ -n "$v" ]; then echo "::add-mask::$v"; fi
+          done
+
+          fail=0
+          {
+            echo "### Build configuration"
+            echo "| Key | Status | What it enables |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          row() { echo "| \`$1\` | $2 | $3 |" >> "$GITHUB_STEP_SUMMARY"; }
+
+          if [ -z "$JAMENDO_CLIENT_ID" ]; then
+            row JAMENDO_CLIENT_ID "**MISSING**" "Music catalog (Home, Search, Explore)"
+            echo "::warning::JAMENDO_CLIENT_ID secret is not set: the music catalog will show a setup message. Get a client ID at https://devportal.jamendo.com and add it under Settings > Secrets and variables > Actions."
+            if [ "$REQUIRE_CONFIG" = "true" ]; then fail=1; fi
+          else
+            row JAMENDO_CLIENT_ID "set" "Music catalog (Home, Search, Explore)"
+          fi
+
+          if [ -z "$GOOGLE_WEB_CLIENT_ID" ]; then
+            row GOOGLE_WEB_CLIENT_ID "**MISSING**" "Google sign-in (guest mode works without it)"
+            echo "::warning::GOOGLE_WEB_CLIENT_ID secret is not set: Google sign-in will be unavailable. Create a Web application OAuth client in Google Cloud Console (see docs/GOOGLE_SETUP.md)."
+            if [ "$REQUIRE_CONFIG" = "true" ]; then fail=1; fi
+          elif ! printf '%s' "$GOOGLE_WEB_CLIENT_ID" | grep -Eq '^[0-9]+-[A-Za-z0-9_]+\.apps\.googleusercontent\.com$'; then
+            row GOOGLE_WEB_CLIENT_ID "**WRONG FORMAT**" "Google sign-in"
+            echo "::error::GOOGLE_WEB_CLIENT_ID is set but is not shaped like 123456789-abc.apps.googleusercontent.com. Copy the Client ID of the Web application OAuth client."
+            fail=1
+          else
+            row GOOGLE_WEB_CLIENT_ID "set" "Google sign-in (guest mode works without it)"
+          fi
+
+          if [ -z "$YOUTUBE_API_KEY" ]; then
+            row YOUTUBE_API_KEY "not set (optional)" "YouTube search tab"
+          else
+            row YOUTUBE_API_KEY "set" "YouTube search tab"
+          fi
+
           {
             printf 'JAMENDO_CLIENT_ID=%s\n' "$JAMENDO_CLIENT_ID"
             printf 'YOUTUBE_API_KEY=%s\n' "$YOUTUBE_API_KEY"
             printf 'GOOGLE_WEB_CLIENT_ID=%s\n' "$GOOGLE_WEB_CLIENT_ID"
           } > local.properties
-          for name in JAMENDO_CLIENT_ID YOUTUBE_API_KEY GOOGLE_WEB_CLIENT_ID; do
-            if [ -z "${!name}" ]; then
-              echo "::notice::Secret $name is not set; the matching feature will show 'not configured' in this build."
-            fi
-          done
+
+          if [ "$fail" = "1" ]; then
+            echo "::error::Stopping before the build because configuration is missing or wrong (see the table in the run summary). To build anyway, run the workflow again with 'Stop early if ... is missing' unticked."
+            exit 1
+          fi
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
@@ -125,6 +174,21 @@ jobs:
             grep -E "Verified using|certificate (DN|SHA-256|SHA-1)" verify-debug.txt || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify keys are inside the debug APK
+        if: github.event_name != 'pull_request'
+        env:
+          APK: ${{ steps.verify_debug.outputs.apk }}
+        run: |
+          if .github/scripts/verify-apk-config.sh "$APK" > verify-config-debug.txt 2>&1; then rc=0; else rc=$?; fi
+          cat verify-config-debug.txt
+          {
+            echo "### Keys compiled into the debug APK"
+            echo '```'
+            cat verify-config-debug.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v5
@@ -164,6 +228,20 @@ jobs:
         id: release
         if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.build_release)
         run: ./gradlew assembleRelease --stacktrace
+
+      - name: Verify keys are inside the release APK
+        if: steps.release.outcome == 'success'
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          if .github/scripts/verify-apk-config.sh "$APK" > verify-config-release.txt 2>&1; then rc=0; else rc=$?; fi
+          cat verify-config-release.txt
+          {
+            echo "### Keys compiled into the release APK"
+            echo '```'
+            cat verify-config-release.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
 
       - name: Verify release APK signature
         id: verify_release
@@ -229,3 +307,42 @@ jobs:
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
           retention-days: 14
+
+  # Proves the plumbing secret -> local.properties -> Gradle -> BuildConfig -> APK works, using obviously
+  # fake marker values. Nothing from this job is uploaded or installed, and the values are not credentials.
+  config-pipeline-test:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+      - name: Build a debug APK with fake marker keys
+        run: |
+          {
+            echo "JAMENDO_CLIENT_ID=citest0marker"
+            echo "GOOGLE_WEB_CLIENT_ID=0-citestmarker.apps.googleusercontent.com"
+            echo "YOUTUBE_API_KEY=citest0youtubemarker"
+          } > local.properties
+          ./gradlew assembleDebug --stacktrace
+      - name: Check the marker keys ended up in the APK
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          .github/scripts/verify-apk-config.sh "$APK" | tee check.txt
+          [ "$(grep -c 'present in the APK' check.txt)" = "3" ]
+      - name: Check an empty configuration is reported, not crashed
+        run: |
+          rm -f local.properties
+          ./gradlew assembleDebug --stacktrace
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          .github/scripts/verify-apk-config.sh "$APK" | tee check-empty.txt
+          [ "$(grep -c 'MISSING' check-empty.txt)" = "3" ]

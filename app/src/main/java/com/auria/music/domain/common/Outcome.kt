@@ -8,6 +8,9 @@ sealed interface AppError {
     /** A required API key is missing from local.properties. */
     data class MissingApiKey(val keyName: String) : AppError
 
+    /** A key is present but the provider rejected it (wrong, revoked or copied with extra characters). */
+    data class InvalidApiKey(val keyName: String) : AppError
+
     /** The daily YouTube API quota is used up; it resets at midnight Pacific time. */
     data object QuotaExceeded : AppError
 

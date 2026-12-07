@@ -9,7 +9,8 @@
     <string name="error_title">Something went wrong</string>
     <string name="action_retry">Try again</string>
     <string name="error_no_internet">You appear to be offline. Check your connection and try again.</string>
-    <string name="error_missing_key">The music catalog is not configured. Add JAMENDO_CLIENT_ID to local.properties and rebuild the app.</string>
+    <string name="error_missing_key">The music catalog is not set up in this build because the JAMENDO_CLIENT_ID key is missing. Guest mode and music on your device still work. Add the key (local.properties, or the JAMENDO_CLIENT_ID GitHub secret) and build again.</string>
+    <string name="error_invalid_key">Jamendo rejected the JAMENDO_CLIENT_ID key in this build. Check that it was copied exactly, then build again.</string>
     <string name="error_quota">YouTube search has reached its daily limit. It resets once a day. Please try again tomorrow.</string>
     <string name="error_api">The music service had a problem. Please try again in a moment.</string>
     <string name="error_unknown">An unexpected error occurred. Please try again.</string>
@@ -125,8 +126,9 @@
     <string name="account_youtube_notice">Signing in with Google does not unlock YouTube Music Premium features. YouTube videos play in the official YouTube player, only while Auria is open on screen.</string>
     <string name="auth_sign_in_cancelled">Sign-in cancelled</string>
     <string name="auth_no_account">No Google account found on this device. Add one in your phone settings and try again.</string>
-    <string name="auth_sign_in_failed">Could not sign in with Google. Please try again.</string>
-    <string name="auth_not_configured">Google sign-in is not set up in this build. Add GOOGLE_WEB_CLIENT_ID to local.properties and rebuild.</string>
+    <string name="auth_sign_in_failed">Could not sign in with Google. Check your connection and try again, or continue as a guest.</string>
+    <string name="auth_not_configured">Google sign-in is not set up in this build because GOOGLE_WEB_CLIENT_ID is missing. You can keep using guest mode. Add the key (local.properties, or the GOOGLE_WEB_CLIENT_ID GitHub secret) and build again.</string>
+    <string name="auth_setup_problem">Google did not accept this app setup. The Web client ID must be correct, and an Android OAuth client must exist for this app package name and signing SHA-1 (see docs/GOOGLE_SETUP.md). Guest mode still works.</string>
     <string name="auth_signed_out">Signed out</string>
     <string name="youtube_section_title">YouTube</string>
     <string name="youtube_connect_message">Connect your YouTube account to show your channel here. Auria only asks for read-only access.</string>
@@ -142,7 +144,7 @@
     <string name="youtube_search_note">Results come from YouTube and play in the official YouTube player while Auria is open.</string>
     <string name="youtube_player_note">Plays in the YouTube player</string>
     <string name="youtube_open">Open in YouTube</string>
-    <string name="youtube_error_missing_key">YouTube search is not set up in this build. Add YOUTUBE_API_KEY to local.properties and rebuild.</string>
+    <string name="youtube_error_missing_key">YouTube search is not set up in this build. Add the YOUTUBE_API_KEY key (local.properties, or a GitHub secret) and build again.</string>
 
     <!-- Library, liked songs and playlists (Phase 10) -->
     <string name="library_title">Library</string>

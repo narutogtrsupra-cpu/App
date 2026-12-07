@@ -8,13 +8,34 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// API keys live in local.properties (git-ignored). Missing keys become empty strings,
-// and the app shows a "not configured" state instead of crashing.
+// API keys come from local.properties (git-ignored, for development on a computer) or from environment
+// variables of the same name (GitHub Actions secrets). local.properties wins when both exist. Missing keys
+// become empty strings and the app shows a "not set up" message instead of crashing.
 val localProps = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-fun localProp(name: String): String = localProps.getProperty(name, "").trim()
+
+/** Reads a key, removes whitespace and stray quotes (easy to paste in by accident), and makes it safe to embed in a Java string. */
+fun configValue(name: String): String {
+    val raw = localProps.getProperty(name) ?: System.getenv(name) ?: ""
+    return raw.trim().trim('"', '\'').trim().replace("\\", "").replace("\"", "")
+}
+
+val jamendoClientId = configValue("JAMENDO_CLIENT_ID")
+val googleWebClientId = configValue("GOOGLE_WEB_CLIENT_ID")
+val youtubeApiKey = configValue("YOUTUBE_API_KEY")
+
+// Say clearly in the build log which keys this build has. Values are never printed.
+fun reportKey(name: String, value: String, effect: String) {
+    logger.lifecycle("Auria config: $name is ${if (value.isBlank()) "MISSING ($effect)" else "set (${value.length} characters)"}")
+}
+reportKey("JAMENDO_CLIENT_ID", jamendoClientId, "the music catalog will show a setup message")
+reportKey("GOOGLE_WEB_CLIENT_ID", googleWebClientId, "Google sign-in will be unavailable; guest mode still works")
+reportKey("YOUTUBE_API_KEY", youtubeApiKey, "YouTube search will show a setup message")
+if (googleWebClientId.isNotBlank() && !googleWebClientId.endsWith(".apps.googleusercontent.com")) {
+    logger.warn("Auria config: GOOGLE_WEB_CLIENT_ID does not end with .apps.googleusercontent.com; check that you copied the Web application client ID.")
+}
 
 // Release signing details live in keystore.properties (git-ignored, see docs/RELEASE.md).
 // Without that file the release build is produced unsigned instead of failing, so debug builds
@@ -44,9 +65,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "YOUTUBE_API_KEY", "\"${localProp("YOUTUBE_API_KEY")}\"")
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProp("GOOGLE_WEB_CLIENT_ID")}\"")
-        buildConfigField("String", "JAMENDO_CLIENT_ID", "\"${localProp("JAMENDO_CLIENT_ID")}\"")
+        buildConfigField("String", "YOUTUBE_API_KEY", "\"$youtubeApiKey\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        buildConfigField("String", "JAMENDO_CLIENT_ID", "\"$jamendoClientId\"")
     }
 
     signingConfigs {

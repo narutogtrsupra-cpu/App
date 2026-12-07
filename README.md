@@ -16,9 +16,10 @@ Docs: [`docs/CLOUD_BUILD.md`](docs/CLOUD_BUILD.md) (build in GitHub Actions, fro
 
 1. Open this folder in Android Studio and let Gradle sync.
    Android Studio downloads Gradle 9.6.0 from `gradle/wrapper/gradle-wrapper.properties`.
-2. Copy the keys from `local.properties.example` into `local.properties`.
-   Keys are optional until the phase that uses them. The app shows a
-   "not configured" state when a key is missing.
+2. Copy the keys from `local.properties.example` into `local.properties`
+   (or set environment variables with the same names; `local.properties` wins).
+   `JAMENDO_CLIENT_ID` is needed for the music catalog and `GOOGLE_WEB_CLIENT_ID` for Google sign-in.
+   Without them the app shows a "not set up" message and guest mode still works.
 3. Run the `app` configuration on a device or emulator (Android 8.0 / API 26 or newer).
 
 ## Building without a computer

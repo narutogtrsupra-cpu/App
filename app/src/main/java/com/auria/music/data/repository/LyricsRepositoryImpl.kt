@@ -2,6 +2,7 @@ package com.auria.music.data.repository
 
 import com.auria.music.BuildConfig
 import com.auria.music.data.remote.jamendo.JamendoApi
+import com.auria.music.data.remote.jamendo.toAppError
 import com.auria.music.data.remote.safeApiCall
 import com.auria.music.domain.common.AppError
 import com.auria.music.domain.common.Outcome
@@ -29,14 +30,16 @@ class LyricsRepositoryImpl @Inject constructor(
             return Outcome.Failure(AppError.MissingApiKey("JAMENDO_CLIENT_ID"))
         }
         val id = track.id.removePrefix("jamendo:")
-        return safeApiCall {
-            val response = api.trackLyrics(id)
-            if (response.headers.code != 0) {
-                throw IllegalStateException(
-                    response.headers.errorMessage.ifBlank { "Jamendo error ${response.headers.code}" },
-                )
+        return when (val outcome = safeApiCall { api.trackLyrics(id) }) {
+            is Outcome.Failure -> outcome
+            is Outcome.Success -> {
+                val error = outcome.value.headers.toAppError()
+                if (error != null) {
+                    Outcome.Failure(error)
+                } else {
+                    Outcome.Success(outcome.value.results.firstOrNull()?.lyrics.asLyricsText())
+                }
             }
-            response.results.firstOrNull()?.lyrics.asLyricsText()
         }
     }
 

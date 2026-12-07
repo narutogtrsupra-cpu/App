@@ -1,5 +1,7 @@
 # Google sign-in and YouTube setup (Phase 9)
 
+> Building in GitHub Actions from a phone? Put the same keys in repository **secrets** instead of `local.properties`. See `docs/CLOUD_BUILD.md`, which also explains why a cloud **debug** APK cannot use Google sign-in (its signing key changes every run) and the **release** APK can.
+
 Everything here is optional. Without these keys the app still runs: Google sign-in and YouTube search
 show a clear "not set up" message instead of failing.
 

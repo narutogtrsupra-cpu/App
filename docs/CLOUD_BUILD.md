@@ -43,18 +43,36 @@ Not run in the cloud: the instrumented tests (`connectedDebugAndroidTest`), beca
 | Speed/size | Slower, bigger | Shrunk with R8 (not yet tested on a device) |
 
 ## Set up secrets (once)
-Repository > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**. Secret values are hidden after saving and masked in logs.
+Repository > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**. Secret values are hidden after saving and masked in logs. On a phone you may need the browser's **Desktop site** option to see these menus. Names must match exactly (capital letters, underscores).
 
-Optional API keys (without them the matching feature shows "not configured"):
-- `JAMENDO_CLIENT_ID` (music catalog; without it Home and Search stay empty)
-- `YOUTUBE_API_KEY`
-- `GOOGLE_WEB_CLIENT_ID`
+| Secret | Needed for | Required? |
+|---|---|---|
+| `JAMENDO_CLIENT_ID` | The music catalog (Home, Search, Explore, lyrics) | **Yes**, or the app shows "music catalog is not set up" |
+| `GOOGLE_WEB_CLIENT_ID` | Google sign-in | Only if you want Google sign-in. Guest mode works without it |
+| `YOUTUBE_API_KEY` | YouTube search tab | Optional |
+| `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Signed release APK | Optional, but Google sign-in needs it (see below) |
 
-Release signing (all four are needed):
-- `ANDROID_KEYSTORE_BASE64`: your keystore file as one line of base64
-- `KEYSTORE_PASSWORD`
-- `KEY_ALIAS`
-- `KEY_PASSWORD`
+The workflow cleans pasted values (spaces, new lines and quotes are removed), checks the Google ID has the right shape, and, after building, checks that each key is really inside the APK. The run summary shows a table: set, MISSING or WRONG FORMAT. Values are never printed. If you run the workflow by hand with **Stop early if keys are missing** ticked (the default), a run with a missing Jamendo or Google secret stops in about a minute instead of producing a broken APK.
+
+### How to get the Jamendo client ID (free, takes a few minutes)
+1. Open https://devportal.jamendo.com in your phone browser and sign in or create a Jamendo account.
+2. Create an application ("Add new application" or similar; names of buttons may differ). Describe it as a non-commercial personal music player.
+3. Open the application and copy its **Client ID** (a short code of letters and digits). Do not use the client secret.
+4. Add it as the secret `JAMENDO_CLIENT_ID`.
+Jamendo's licence for this API is non-commercial. A wrong ID makes the app say "Jamendo rejected the JAMENDO_CLIENT_ID key".
+
+### How to get the Google Web client ID (needed for Google sign-in)
+1. Open https://console.cloud.google.com, create a project (for example "Auria").
+2. Google Auth Platform (or APIs & Services > OAuth consent screen): choose **External**, fill in the app name and your email, and add your own Google account under **Test users**.
+3. Credentials (or Clients) > **Create credentials / Create client** > OAuth client ID > Application type **Web application**. No redirect URIs are needed.
+4. Copy the **Client ID**. It looks like `123456789012-abcdef.apps.googleusercontent.com`. Add it as the secret `GOOGLE_WEB_CLIENT_ID`.
+5. Then create a second OAuth client of type **Android** with package name `com.auria.music` and the **SHA-1 of the key your APK is signed with** (step below). Google matches the Android client to the app by package and SHA-1; its ID is not copied anywhere.
+
+**Why the debug APK cannot sign in with Google:** the debug APK is signed with a new temporary key on every cloud run, so its SHA-1 is different every time and can never be registered. If you install the debug APK and tap Google sign-in, the app will say Google did not accept the app setup. For working Google sign-in you need the **signed release APK** (package `com.auria.music`):
+1. Create the keystore and add the four signing secrets (next section).
+2. Run the workflow. Open the run summary: the "Release APK" block prints the certificate **SHA-1**.
+3. Register that SHA-1 for the Android OAuth client of package `com.auria.music`. Wait a few minutes, then install that APK.
+Registering needs one signed run first, because the SHA-1 only exists after your key signs an APK.
 
 ### Making a keystore on a phone (not tested by me)
 You need a one-time `.jks` file. One way on Android is Termux (install it from F-Droid or its GitHub releases page, not the old Play Store version):

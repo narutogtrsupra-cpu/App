@@ -3,6 +3,7 @@ package com.auria.music.data.repository
 import com.auria.music.BuildConfig
 import com.auria.music.data.remote.jamendo.JamendoApi
 import com.auria.music.data.remote.jamendo.JamendoResponse
+import com.auria.music.data.remote.jamendo.toAppError
 import com.auria.music.data.remote.jamendo.toDomain
 import com.auria.music.data.remote.safeApiCall
 import com.auria.music.domain.common.AppError
@@ -97,14 +98,13 @@ class CatalogRepositoryImpl @Inject constructor(
         if (BuildConfig.JAMENDO_CLIENT_ID.isBlank()) {
             return Outcome.Failure(AppError.MissingApiKey("JAMENDO_CLIENT_ID"))
         }
-        return safeApiCall {
-            val response = call()
-            if (response.headers.code != 0) {
-                throw IllegalStateException(
-                    response.headers.errorMessage.ifBlank { "Jamendo error ${response.headers.code}" },
-                )
+        return when (val outcome = safeApiCall { call() }) {
+            is Outcome.Failure -> outcome
+            is Outcome.Success -> {
+                val response = outcome.value
+                val error = response.headers.toAppError()
+                if (error != null) Outcome.Failure(error) else Outcome.Success(response.results.mapNotNull(map))
             }
-            response.results.mapNotNull(map)
         }
     }
 }

@@ -39,6 +39,7 @@ enum class AuthMessage {
     NoGoogleAccount,
     SignInFailed,
     GoogleNotConfigured,
+    GoogleSetupProblem,
     SignedOut,
     YouTubeConnected,
     YouTubeDenied,
@@ -93,6 +94,7 @@ class AuthViewModel @Inject constructor(
                 SignInResult.Cancelled -> _messages.tryEmit(AuthMessage.SignInCancelled)
                 SignInResult.NoAccount -> _messages.tryEmit(AuthMessage.NoGoogleAccount)
                 SignInResult.NotConfigured -> _messages.tryEmit(AuthMessage.GoogleNotConfigured)
+                SignInResult.SetupProblem -> _messages.tryEmit(AuthMessage.GoogleSetupProblem)
                 SignInResult.Failed -> _messages.tryEmit(AuthMessage.SignInFailed)
             }
             return result
