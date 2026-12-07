@@ -4,21 +4,24 @@ import android.accounts.Account
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.SystemClock
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.ClearCredentialException
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.auria.music.BuildConfig
+import com.auria.music.data.remote.youtube.signingCertSha1
 import com.auria.music.domain.model.AccountMode
+import com.auria.music.domain.model.SignInDiagnostics
 import com.auria.music.domain.model.SignInResult
 import com.auria.music.domain.model.UserProfile
 import com.auria.music.domain.model.YouTubeAccess
@@ -32,7 +35,6 @@ import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.security.SecureRandom
@@ -78,8 +80,19 @@ class AccountRepositoryImpl @Inject constructor(
         YouTubeChannel(title = title, thumbnailUrl = prefs[CHANNEL_THUMB])
     }
 
+    override fun diagnostics(): SignInDiagnostics = SignInDiagnostics(
+        packageName = context.packageName,
+        signingSha1 = signingCertSha1(context)?.let(::formatFingerprint),
+        webClientIdSet = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank(),
+        projectNumber = projectNumberOf(BuildConfig.GOOGLE_WEB_CLIENT_ID),
+        isDebugBuild = BuildConfig.DEBUG,
+        androidApi = Build.VERSION.SDK_INT,
+    )
+
     override suspend fun signIn(activity: Activity): SignInResult {
         if (!isGoogleConfigured) return SignInResult.NotConfigured
+        if (!isOnline()) return SignInResult.NoInternet
+        val startedAt = SystemClock.elapsedRealtime()
         return try {
             val option = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID)
                 .setNonce(newNonce())
@@ -100,21 +113,24 @@ class AccountRepositoryImpl @Inject constructor(
             } else {
                 SignInResult.Failed
             }
-        } catch (e: GetCredentialCancellationException) {
-            SignInResult.Cancelled
-        } catch (e: NoCredentialException) {
-            // Google reports a misconfigured OAuth client the same way as "no account", so look at the message.
-            if (e.looksLikeSetupProblem()) SignInResult.SetupProblem else SignInResult.NoAccount
-        } catch (e: GetCredentialException) {
-            if (e.looksLikeSetupProblem()) SignInResult.SetupProblem else SignInResult.Failed
-        } catch (e: GoogleIdTokenParsingException) {
-            SignInResult.Failed
         } catch (e: CancellationException) {
             throw e // never swallow coroutine cancellation
         } catch (e: Exception) {
-            // Credential Manager can also throw plain runtime errors on unusual devices; never crash on sign-in.
-            SignInResult.Failed
+            // Covers every Credential Manager exception, token parsing errors and rare runtime errors on unusual
+            // devices: sign-in must never crash the app. Only the kind of failure is kept, never its details.
+            classifySignInFailure(e, SystemClock.elapsedRealtime() - startedAt, isOnline())
         }
+    }
+
+    /** True when the device has an internet connection that Android has validated. */
+    private fun isOnline(): Boolean = try {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val capabilities = manager?.getNetworkCapabilities(manager.activeNetwork)
+        capabilities != null &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    } catch (e: Exception) {
+        true // if the check itself fails, let the real sign-in attempt decide
     }
 
     override suspend fun signOut() {
@@ -181,11 +197,6 @@ class AccountRepositoryImpl @Inject constructor(
         }
         val token = accessToken
         return if (token.isNullOrBlank()) YouTubeAccess.Failed else YouTubeAccess.Granted(token)
-    }
-
-    private fun GetCredentialException.looksLikeSetupProblem(): Boolean {
-        val text = message.orEmpty()
-        return text.contains("28444") || text.contains("Developer console is not set up", ignoreCase = true)
     }
 
     private fun newNonce(): String {

@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -363,6 +364,19 @@ private fun ResultsContent(
             return@Column
         }
 
+        if (state.tab == SearchTab.All) {
+            UnifiedResults(
+                state = state,
+                onRetry = onRetry,
+                onRetryYouTube = onRetryYouTube,
+                onPlayYouTube = onPlayYouTube,
+                onPlayTracks = onPlayTracks,
+                onOpenUrl = onOpenUrl,
+                onShowMore = onTabSelected,
+            )
+            return@Column
+        }
+
         val results = state.results
         if (state.isSearching || results == null) {
             Column {
@@ -435,7 +449,7 @@ private fun ResultsContent(
                     trailing = { OpenProviderButton(playlist.webUrl, onOpenUrl) },
                 )
             }
-            SearchTab.YouTube -> Unit // handled above, before the Jamendo loading check
+            SearchTab.All, SearchTab.YouTube -> Unit // handled above, before the Jamendo loading check
         }
     }
 }
@@ -478,6 +492,127 @@ private fun YouTubeResults(
     }
 }
 
+private const val UNIFIED_SECTION_LIMIT = 5
+
+/**
+ * The All tab: YouTube and Jamendo results as two separate, clearly labelled sections. They come from different
+ * catalogues with no shared ranking, so they are not mixed into one list that would imply a false order.
+ * Each source succeeds or fails on its own.
+ */
+@Composable
+private fun UnifiedResults(
+    state: SearchUiState,
+    onRetry: () -> Unit,
+    onRetryYouTube: () -> Unit,
+    onPlayYouTube: (YouTubeVideo) -> Unit,
+    onPlayTracks: (List<Track>, Int) -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onShowMore: (SearchTab) -> Unit,
+) {
+    val youTubeOutcome = state.youTube
+    val jamendo = state.results?.tracks
+    if ((state.isLoadingYouTube || youTubeOutcome == null) && (state.isSearching || jamendo == null)) {
+        Column { repeat(7) { SkeletonTrackRow() } }
+        return
+    }
+    val jamendoLabel = stringResource(R.string.source_jamendo)
+    val youTubeLabel = stringResource(R.string.source_youtube)
+    LazyColumn(contentPadding = PaddingValues(bottom = Spacing.xl)) {
+        item(key = "yt-header") {
+            SectionHeader(
+                title = youTubeLabel,
+                actionLabel = stringResource(R.string.search_see_all),
+                onAction = { onShowMore(SearchTab.YouTube) },
+            )
+        }
+        when {
+            state.isLoadingYouTube || youTubeOutcome == null -> item(key = "yt-loading") {
+                Column { repeat(3) { SkeletonTrackRow() } }
+            }
+            youTubeOutcome is Outcome.Failure -> item(key = "yt-error") {
+                SourceProblem(youTubeOutcome.error.message(), onRetryYouTube)
+            }
+            youTubeOutcome is Outcome.Success && youTubeOutcome.value.isEmpty() -> item(key = "yt-empty") {
+                SourceNote(stringResource(R.string.search_source_empty, youTubeLabel))
+            }
+            youTubeOutcome is Outcome.Success -> items(
+                items = youTubeOutcome.value.take(UNIFIED_SECTION_LIMIT),
+                key = { "yt-${it.id}" },
+            ) { video ->
+                MediaRow(
+                    title = video.title,
+                    subtitle = buildString {
+                        append(video.channelTitle)
+                        if (video.durationMs > 0) append(" • ").append(formatDuration(video.durationMs))
+                        append(" • ").append(youTubeLabel)
+                    },
+                    artworkUrl = video.thumbnailUrl,
+                    onClick = { onPlayYouTube(video) },
+                    trailing = { OpenProviderButton(video.watchUrl, onOpenUrl) },
+                )
+            }
+        }
+
+        item(key = "jm-header") {
+            SectionHeader(
+                title = jamendoLabel,
+                actionLabel = stringResource(R.string.search_see_all),
+                onAction = { onShowMore(SearchTab.Songs) },
+            )
+        }
+        when {
+            state.isSearching || jamendo == null -> item(key = "jm-loading") {
+                Column { repeat(3) { SkeletonTrackRow() } }
+            }
+            jamendo is Outcome.Failure -> item(key = "jm-error") {
+                SourceProblem(jamendo.error.message(), onRetry)
+            }
+            jamendo is Outcome.Success && jamendo.value.isEmpty() -> item(key = "jm-empty") {
+                SourceNote(stringResource(R.string.search_source_empty, jamendoLabel))
+            }
+            jamendo is Outcome.Success -> {
+                val songs = jamendo.value
+                items(items = songs.take(UNIFIED_SECTION_LIMIT), key = { "jm-${it.id}" }) { track ->
+                    TrackRow(
+                        title = track.title,
+                        artist = "${track.artist} • $jamendoLabel",
+                        artworkUrl = track.artworkUrl,
+                        onClick = { onPlayTracks(songs, songs.indexOf(track)) },
+                        trailing = {
+                            Row {
+                                OpenProviderButton(track.webUrl, onOpenUrl)
+                                TrackMenuButton(track)
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourceNote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+    )
+}
+
+@Composable
+private fun SourceProblem(message: String, onRetry: () -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+    }
+}
+
 /** Shows an error with retry, an empty state, or the list, depending on the outcome of one category. */
 @Composable
 private fun <T> ResultList(
@@ -510,6 +645,7 @@ private fun <T> ResultList(
 }
 
 private fun SearchTab.labelRes(): Int = when (this) {
+    SearchTab.All -> R.string.tab_all
     SearchTab.Songs -> R.string.tab_songs
     SearchTab.Artists -> R.string.tab_artists
     SearchTab.Albums -> R.string.tab_albums

@@ -17,6 +17,8 @@ interface YouTubeApi {
         @Query("videoEmbeddable") embeddable: String,
         @Query("safeSearch") safeSearch: String,
         @Query("maxResults") maxResults: Int,
+        /** Two-letter country, so results favour what is available where the user is. Omitted when unknown. */
+        @Query("regionCode") regionCode: String? = null,
     ): YouTubeSearchDto
 
     /** Costs 1 quota unit per call. Gives durations and confirms videos can be embedded. */

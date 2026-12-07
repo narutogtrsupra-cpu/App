@@ -11,6 +11,12 @@ sealed interface AppError {
     /** A key is present but the provider rejected it (wrong, revoked or copied with extra characters). */
     data class InvalidApiKey(val keyName: String) : AppError
 
+    /** The key is fine but the named Google API is not switched on for its Cloud project. */
+    data class ApiNotEnabled(val apiName: String) : AppError
+
+    /** Google blocked the request because of the key's restrictions (wrong package, SHA-1 or API list). */
+    data class KeyRestricted(val keyName: String) : AppError
+
     /** The daily YouTube API quota is used up; it resets at midnight Pacific time. */
     data object QuotaExceeded : AppError
 

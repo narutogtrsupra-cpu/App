@@ -97,6 +97,11 @@
     <string name="search_idle_message">Find songs, artists, albums and playlists.</string>
     <string name="search_empty_title">No results for \"%1$s\"</string>
     <string name="search_empty_message">Check the spelling or try a different search.</string>
+    <string name="tab_all">All</string>
+    <string name="source_youtube">YouTube</string>
+    <string name="source_jamendo">Jamendo</string>
+    <string name="search_see_all">See all</string>
+    <string name="search_source_empty">No %1$s results for this search.</string>
     <string name="tab_songs">Songs</string>
     <string name="tab_artists">Artists</string>
     <string name="tab_albums">Albums</string>
@@ -129,6 +134,25 @@
     <string name="auth_sign_in_failed">Could not sign in with Google. Check your connection and try again, or continue as a guest.</string>
     <string name="auth_not_configured">Google sign-in is not set up in this build because GOOGLE_WEB_CLIENT_ID is missing. You can keep using guest mode. Add the key (local.properties, or the GOOGLE_WEB_CLIENT_ID GitHub secret) and build again.</string>
     <string name="auth_setup_problem">Google did not accept this app setup. The Web client ID must be correct, and an Android OAuth client must exist for this app package name and signing SHA-1 (see docs/GOOGLE_SETUP.md). Guest mode still works.</string>
+    <string name="auth_cancelled_quickly">Google closed the sign-in almost instantly, which usually means a setup problem rather than you cancelling. Open the sign-in diagnostics in this panel and check that an Android OAuth client exists for that package name and SHA-1, and that your account is a test user. Guest mode still works.</string>
+    <string name="auth_interrupted">Sign-in was interrupted. Please try again.</string>
+    <string name="auth_provider_unavailable">Google sign-in is not available on this device. Update Google Play services and try again, or continue as a guest.</string>
+    <string name="diag_title">Sign-in diagnostics</string>
+    <string name="diag_package">App package name</string>
+    <string name="diag_sha1">Signing certificate SHA-1</string>
+    <string name="diag_web_client">Web client ID</string>
+    <string name="diag_project">Google Cloud project number</string>
+    <string name="diag_build">Build type</string>
+    <string name="diag_set">Set</string>
+    <string name="diag_missing">Missing</string>
+    <string name="diag_unknown">Unknown</string>
+    <string name="diag_debug">Debug</string>
+    <string name="diag_release">Release</string>
+    <string name="diag_debug_note">Debug builds are signed with a temporary key that changes, so Google sign-in cannot be set up for them. Use the signed release APK.</string>
+    <string name="diag_release_note">Register this package name and SHA-1 as an Android OAuth client in the same Google Cloud project as your Web client.</string>
+    <string name="youtube_error_invalid_key">YouTube rejected the YOUTUBE_API_KEY key in this build. Check that it was copied exactly, then build again.</string>
+    <string name="youtube_error_api_disabled">YouTube Data API v3 is not enabled for the Google Cloud project that owns this key. Enable it in Google Cloud Console, then try again.</string>
+    <string name="youtube_error_key_restricted">This YouTube key is restricted so it cannot be used by this app. Allow package com.auria.music and its signing SHA-1 in the key restrictions.</string>
     <string name="auth_signed_out">Signed out</string>
     <string name="youtube_section_title">YouTube</string>
     <string name="youtube_connect_message">Connect your YouTube account to show your channel here. Auria only asks for read-only access.</string>
@@ -143,6 +167,7 @@
     <string name="tab_youtube">YouTube</string>
     <string name="youtube_search_note">Results come from YouTube and play in the official YouTube player while Auria is open.</string>
     <string name="youtube_player_note">Plays in the YouTube player</string>
+    <string name="youtube_player_failed">The player could not load. Check your connection, or open the video in YouTube.</string>
     <string name="youtube_open">Open in YouTube</string>
     <string name="youtube_error_missing_key">YouTube search is not set up in this build. Add the YOUTUBE_API_KEY key (local.properties, or a GitHub secret) and build again.</string>
 

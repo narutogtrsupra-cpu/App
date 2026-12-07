@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.auria.music.domain.common.AppError
 import com.auria.music.domain.common.Outcome
+import com.auria.music.domain.model.SignInDiagnostics
 import com.auria.music.domain.model.SignInResult
 import com.auria.music.domain.model.UserProfile
 import com.auria.music.domain.model.YouTubeAccess
@@ -40,6 +41,9 @@ enum class AuthMessage {
     SignInFailed,
     GoogleNotConfigured,
     GoogleSetupProblem,
+    SignInCancelledQuickly,
+    SignInInterrupted,
+    GoogleUnavailable,
     SignedOut,
     YouTubeConnected,
     YouTubeDenied,
@@ -95,6 +99,10 @@ class AuthViewModel @Inject constructor(
                 SignInResult.NoAccount -> _messages.tryEmit(AuthMessage.NoGoogleAccount)
                 SignInResult.NotConfigured -> _messages.tryEmit(AuthMessage.GoogleNotConfigured)
                 SignInResult.SetupProblem -> _messages.tryEmit(AuthMessage.GoogleSetupProblem)
+                SignInResult.CancelledQuickly -> _messages.tryEmit(AuthMessage.SignInCancelledQuickly)
+                SignInResult.NoInternet -> _messages.tryEmit(AuthMessage.NoInternet)
+                SignInResult.ProviderUnavailable -> _messages.tryEmit(AuthMessage.GoogleUnavailable)
+                SignInResult.Interrupted -> _messages.tryEmit(AuthMessage.SignInInterrupted)
                 SignInResult.Failed -> _messages.tryEmit(AuthMessage.SignInFailed)
             }
             return result
@@ -102,6 +110,9 @@ class AuthViewModel @Inject constructor(
             busy.value = false
         }
     }
+
+    /** What this build knows about its sign-in setup, for the diagnostics screen. */
+    fun diagnostics(): SignInDiagnostics = accounts.diagnostics()
 
     fun signOut() {
         viewModelScope.launch {

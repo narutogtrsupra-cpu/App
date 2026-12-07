@@ -42,10 +42,24 @@ data class YouTubeVideoDto(
 )
 
 @Serializable
-data class YouTubeContentDetailsDto(val duration: String? = null)
+data class YouTubeContentDetailsDto(
+    val duration: String? = null,
+    val regionRestriction: YouTubeRegionRestrictionDto? = null,
+)
+
+/** Countries where a video is allowed or blocked. At most one of the two lists is present. */
+@Serializable
+data class YouTubeRegionRestrictionDto(
+    val allowed: List<String>? = null,
+    val blocked: List<String>? = null,
+)
 
 @Serializable
-data class YouTubeStatusDto(val embeddable: Boolean? = null)
+data class YouTubeStatusDto(
+    val embeddable: Boolean? = null,
+    val privacyStatus: String? = null,
+    val uploadStatus: String? = null,
+)
 
 @Serializable
 data class YouTubeChannelsDto(val items: List<YouTubeChannelDto> = emptyList())

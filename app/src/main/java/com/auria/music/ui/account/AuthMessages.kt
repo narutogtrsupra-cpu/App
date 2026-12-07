@@ -10,6 +10,9 @@ fun AuthMessage.messageRes(): Int = when (this) {
     AuthMessage.SignInFailed -> R.string.auth_sign_in_failed
     AuthMessage.GoogleNotConfigured -> R.string.auth_not_configured
     AuthMessage.GoogleSetupProblem -> R.string.auth_setup_problem
+    AuthMessage.SignInCancelledQuickly -> R.string.auth_cancelled_quickly
+    AuthMessage.SignInInterrupted -> R.string.auth_interrupted
+    AuthMessage.GoogleUnavailable -> R.string.auth_provider_unavailable
     AuthMessage.SignedOut -> R.string.auth_signed_out
     AuthMessage.YouTubeConnected -> R.string.youtube_connected
     AuthMessage.YouTubeDenied -> R.string.youtube_denied

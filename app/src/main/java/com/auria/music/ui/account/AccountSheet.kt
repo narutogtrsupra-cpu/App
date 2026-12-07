@@ -19,6 +19,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.selection.SelectionContainer
+import com.auria.music.domain.model.SignInDiagnostics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,7 +46,9 @@ fun AccountSheet(
     onSignOut: () -> Unit,
     onConnectYouTube: () -> Unit,
     onDisconnectYouTube: () -> Unit,
+    diagnostics: SignInDiagnostics,
 ) {
+    var showDiagnostics by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -148,6 +156,35 @@ fun AccountSheet(
                 )
             }
 
+            TextButton(onClick = { showDiagnostics = !showDiagnostics }) {
+                Text(stringResource(R.string.diag_title))
+            }
+            if (showDiagnostics) {
+                SelectionContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        val unknown = stringResource(R.string.diag_unknown)
+                        DiagLine(stringResource(R.string.diag_package), diagnostics.packageName)
+                        DiagLine(stringResource(R.string.diag_sha1), diagnostics.signingSha1 ?: unknown)
+                        DiagLine(
+                            stringResource(R.string.diag_web_client),
+                            stringResource(if (diagnostics.webClientIdSet) R.string.diag_set else R.string.diag_missing),
+                        )
+                        DiagLine(stringResource(R.string.diag_project), diagnostics.projectNumber ?: unknown)
+                        DiagLine(
+                            stringResource(R.string.diag_build),
+                            stringResource(if (diagnostics.isDebugBuild) R.string.diag_debug else R.string.diag_release),
+                        )
+                        Text(
+                            text = stringResource(
+                                if (diagnostics.isDebugBuild) R.string.diag_debug_note else R.string.diag_release_note,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
             Spacer(Modifier.height(Spacing.xs))
             Text(
                 text = stringResource(R.string.account_youtube_notice),
@@ -155,5 +192,21 @@ fun AccountSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun DiagLine(label: String, value: String) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }

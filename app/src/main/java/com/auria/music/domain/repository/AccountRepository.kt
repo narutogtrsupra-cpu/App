@@ -2,6 +2,7 @@ package com.auria.music.domain.repository
 
 import android.app.Activity
 import android.content.Intent
+import com.auria.music.domain.model.SignInDiagnostics
 import com.auria.music.domain.model.SignInResult
 import com.auria.music.domain.model.UserProfile
 import com.auria.music.domain.model.YouTubeAccess
@@ -12,6 +13,9 @@ import kotlinx.coroutines.flow.Flow
 interface AccountRepository {
     /** False when GOOGLE_WEB_CLIENT_ID is not set; sign-in then reports NotConfigured. */
     val isGoogleConfigured: Boolean
+
+    /** What this build knows about its Google sign-in setup. Safe to show: it holds no secrets. */
+    fun diagnostics(): SignInDiagnostics
 
     /** The signed-in user, or null for guests. Persisted across launches. */
     val profile: Flow<UserProfile?>

@@ -41,8 +41,36 @@ sealed interface SignInResult {
      * correctly" error, so it is best-effort.
      */
     data object SetupProblem : SignInResult
+    /**
+     * Google closed the sheet almost immediately. A person cannot cancel that fast, and Credential Manager
+     * is known to report some Google Cloud setup problems this way. Best-effort, see QUICK_CANCEL_MS.
+     */
+    data object CancelledQuickly : SignInResult
+    /** The device had no working internet connection. */
+    data object NoInternet : SignInResult
+    /** Google's sign-in service is missing, outdated or not supported on this device. */
+    data object ProviderUnavailable : SignInResult
+    /** The request was interrupted; trying again usually works. */
+    data object Interrupted : SignInResult
     data object Failed : SignInResult
 }
+
+/**
+ * Facts the app knows about its own Google sign-in setup, shown to the user so they can compare them with
+ * Google Cloud Console. Contains no secrets: the package name, the public fingerprint of the signing certificate
+ * and the (non-secret) Cloud project number taken from the Web client ID.
+ */
+data class SignInDiagnostics(
+    val packageName: String,
+    /** SHA-1 of the signing certificate as "AA:BB:...", or null if it could not be read. */
+    val signingSha1: String?,
+    val webClientIdSet: Boolean,
+    /** Digits before the first "-" of the Web client ID, or null when it is missing or oddly shaped. */
+    val projectNumber: String?,
+    /** True for a debug build, whose signing key is not stable between builds. */
+    val isDebugBuild: Boolean,
+    val androidApi: Int,
+)
 
 /** Outcome of asking Google for permission to read the user's YouTube data. */
 sealed interface YouTubeAccess {

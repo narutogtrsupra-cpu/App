@@ -2,6 +2,7 @@ package com.auria.music.ui.youtube
 
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -21,6 +22,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +73,7 @@ fun YouTubePlayerDialog(
     }
 
     val packageName = LocalContext.current.packageName
+    var loadFailed by remember { mutableStateOf(false) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -116,6 +122,17 @@ fun YouTubePlayerDialog(
                             settings.allowFileAccess = false
                             settings.allowContentAccess = false
                             webViewClient = object : WebViewClient() {
+                                // Network failure loading the player page itself. (Errors the player reports for
+                                // a particular video, such as "unavailable in your country", are drawn by
+                                // YouTube inside the player; the Open in YouTube button below is the fallback.)
+                                override fun onReceivedError(
+                                    view: WebView,
+                                    request: WebResourceRequest,
+                                    error: WebResourceError,
+                                ) {
+                                    if (request.isForMainFrame) loadFailed = true
+                                }
+
                                 // Keep the page on YouTube; anything else is not opened here.
                                 override fun shouldOverrideUrlLoading(
                                     view: WebView,
@@ -149,7 +166,9 @@ fun YouTubePlayerDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = stringResource(R.string.youtube_player_note),
+                        text = stringResource(
+                            if (loadFailed) R.string.youtube_player_failed else R.string.youtube_player_note,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),

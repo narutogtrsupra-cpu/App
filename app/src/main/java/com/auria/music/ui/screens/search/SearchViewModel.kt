@@ -22,7 +22,10 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class SearchTab { Songs, Artists, Albums, Playlists, YouTube }
+enum class SearchTab { All, Songs, Artists, Albums, Playlists, YouTube }
+
+/** YouTube results appear on the All and YouTube tabs only; other tabs never spend API quota. */
+internal fun SearchTab.showsYouTube(): Boolean = this == SearchTab.All || this == SearchTab.YouTube
 
 /** What the screen body shows: history and trending, live suggestions, or results. */
 enum class SearchMode { Idle, Suggestions, Results }
@@ -35,8 +38,8 @@ data class SearchUiState(
     val trending: List<String> = emptyList(),
     val isSearching: Boolean = false,
     val results: SearchResults? = null,
-    val tab: SearchTab = SearchTab.Songs,
-    /** YouTube results for [query]; null until loaded. Loaded only when the YouTube tab is open. */
+    val tab: SearchTab = SearchTab.All,
+    /** YouTube results for [query]; null until loaded. Loaded only on the All and YouTube tabs. */
     val youTube: Outcome<List<YouTubeVideo>>? = null,
     val isLoadingYouTube: Boolean = false,
 )
@@ -100,8 +103,8 @@ class SearchViewModel @Inject constructor(
                 isLoadingYouTube = false,
             )
         }
-        // A YouTube search costs API quota, so it only runs if that tab is the one being viewed.
-        if (_uiState.value.tab == SearchTab.YouTube) loadYouTube()
+        // A YouTube search costs API quota, so it only runs on the tabs that show YouTube results.
+        if (_uiState.value.tab.showsYouTube()) loadYouTube()
         searchJob = viewModelScope.launch {
             history.add(query)
             val results = catalog.search(query)
@@ -114,7 +117,7 @@ class SearchViewModel @Inject constructor(
     fun selectTab(tab: SearchTab) {
         _uiState.update { it.copy(tab = tab) }
         val state = _uiState.value
-        if (tab == SearchTab.YouTube && state.youTube == null && !state.isLoadingYouTube) loadYouTube()
+        if (tab.showsYouTube() && state.youTube == null && !state.isLoadingYouTube) loadYouTube()
     }
 
     /** Searches YouTube for the current query. Also used by the retry button. */

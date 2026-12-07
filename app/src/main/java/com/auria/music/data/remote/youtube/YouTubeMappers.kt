@@ -25,8 +25,42 @@ internal fun YouTubeSearchItemDto.toDomain(durationMs: Long): YouTubeVideo? {
     return YouTubeVideo(
         id = videoId,
         title = details.title.decodeHtml(),
-        channelTitle = details.channelTitle.decodeHtml(),
+        channelTitle = cleanChannelName(details.channelTitle.decodeHtml()),
         thumbnailUrl = details.thumbnails.bestUrl(),
         durationMs = durationMs,
     )
+}
+
+/**
+ * YouTube's auto-generated music channels are named "Artist - Topic". The artist is the part before it,
+ * so that is what is shown. Real channel names (including ones that merely contain "Topic") are kept.
+ */
+internal fun cleanChannelName(name: String): String {
+    val suffix = " - Topic"
+    val trimmed = name.trim()
+    return if (trimmed.endsWith(suffix, ignoreCase = true) && trimmed.length > suffix.length) {
+        trimmed.dropLast(suffix.length).trim()
+    } else {
+        trimmed
+    }
+}
+
+/**
+ * True when the embedded player is expected to be able to play this video for a viewer in [region]
+ * (a two-letter country code, or null when unknown, in which case no region check is made).
+ * Videos that are not embeddable, not public, still processing, or blocked in the region are not shown,
+ * because they would only open as "Video unavailable".
+ */
+internal fun YouTubeVideoDto.isPlayableIn(region: String?): Boolean {
+    if (status?.embeddable == false) return false
+    status?.privacyStatus?.let { if (it != "public") return false }
+    status?.uploadStatus?.let { if (it != "processed") return false }
+    val country = region?.uppercase()
+    val restriction = contentDetails?.regionRestriction
+    if (country != null && restriction != null) {
+        if (restriction.blocked?.any { it.uppercase() == country } == true) return false
+        val allowed = restriction.allowed
+        if (allowed != null && allowed.none { it.uppercase() == country }) return false
+    }
+    return true
 }

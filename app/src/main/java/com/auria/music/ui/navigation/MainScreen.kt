@@ -340,6 +340,7 @@ fun MainScreen(
                 onSignOut = authViewModel::signOut,
                 onConnectYouTube = authViewModel::connectYouTube,
                 onDisconnectYouTube = authViewModel::disconnectYouTube,
+                diagnostics = remember { authViewModel.diagnostics() },
             )
         }
 
